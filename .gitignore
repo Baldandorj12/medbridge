@@ -19,6 +19,7 @@ Thumbs.db
 .turbo/
 .vercel/
 .pnpm-store/
+.codex-runtime/
 *.tsbuildinfo
 .idea/
 .vscode/*
