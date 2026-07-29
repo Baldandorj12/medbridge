@@ -1,4 +1,11 @@
-import type { CreatePatientInput, HospitalFilters, PutAnswersInput, PutRegionsInput } from '@hospital/shared';
+import type {
+  ConfirmDocumentInput,
+  CreatePatientInput,
+  HospitalFilters,
+  PutAnswersInput,
+  PutRegionsInput,
+  UploadUrlInput,
+} from '@hospital/shared';
 
 export interface ApiClientOptions {
   baseUrl: string;
@@ -66,6 +73,14 @@ export class ApiClient {
     update: (id: string, body: Partial<CreatePatientInput>) =>
       this.request(`/patients/${id}`, { method: 'PATCH', body }),
     remove: (id: string) => this.request(`/patients/${id}`, { method: 'DELETE' }),
+  };
+
+  documents = {
+    uploadUrl: (body: UploadUrlInput) =>
+      this.request('/documents/upload-url', { method: 'POST', body }),
+    confirm: (body: ConfirmDocumentInput) =>
+      this.request('/documents/confirm', { method: 'POST', body }),
+    downloadUrl: (id: string) => this.request(`/documents/${id}/download-url`),
   };
 
   trips = {

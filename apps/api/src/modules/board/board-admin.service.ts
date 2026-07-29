@@ -2,6 +2,7 @@ import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/commo
 import { canAdvance } from '@hospital/domain';
 import type { BoardOutcomeType, BoardStage, Role } from '@hospital/shared';
 import { PrismaService } from '../../common/prisma/prisma.service.js';
+import { RefundPolicyService } from '../billing/refund-policy.service.js';
 import { NotificationsService } from './notifications.service.js';
 
 @Injectable()
@@ -9,6 +10,7 @@ export class BoardAdminService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
+    private readonly refunds: RefundPolicyService,
   ) {}
 
   async queue(stage?: BoardStage) {
@@ -73,7 +75,7 @@ export class BoardAdminService {
     if (actor.role !== 'doctor' || request.assignedDoctorId !== actor.id) {
       throw new ForbiddenException({ error: { code: 'FORBIDDEN', message: 'Дүгнэлтийг зөвхөн оноогдсон эмч бичнэ.' } });
     }
-    return this.prisma.boardOutcome.create({
+    const outcome = await this.prisma.boardOutcome.create({
       data: {
         boardRequestId: id,
         type: input.type,
@@ -85,5 +87,7 @@ export class BoardAdminService {
         issuedByDoctorId: actor.id,
       },
     });
+    await this.refunds.refundCareIfTravelLocked(request.consultationId, input.type);
+    return outcome;
   }
 }

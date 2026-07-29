@@ -42,6 +42,9 @@ export class AuthModule implements OnModuleInit {
       if ((this.config.get<string>('SMS_PROVIDER') ?? 'mock') === 'mock') {
         this.logger.warn('SMS_PROVIDER=mock — код зөвхөн лог руу бичигдэнэ.');
       }
+      if ((this.config.get<string>('NOTIFICATION_PROVIDER') ?? 'mock') === 'mock') {
+        this.logger.warn('NOTIFICATION_PROVIDER=mock — board мэдэгдэл зөвхөн dry-run байна.');
+      }
       return;
     }
 
@@ -52,6 +55,9 @@ export class AuthModule implements OnModuleInit {
     }
     if ((this.config.get<string>('PAYMENT_PROVIDER') ?? 'mock') === 'mock') {
       failures.push('PAYMENT_PROVIDER=mock байна — production-д бодит провайдер шаардлагатай.');
+    }
+    if ((this.config.get<string>('NOTIFICATION_PROVIDER') ?? 'mock') === 'mock') {
+      failures.push('NOTIFICATION_PROVIDER=mock байна — production-д бодит мэдэгдлийн провайдер шаардлагатай.');
     }
 
     for (const key of [

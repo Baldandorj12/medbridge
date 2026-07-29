@@ -11,6 +11,7 @@ import { BillingModule } from './modules/billing/billing.module.js';
 import { BoardModule } from './modules/board/board.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { ConsultationsModule } from './modules/consultations/consultations.module.js';
+import { DocumentsModule } from './modules/documents/documents.module.js';
 import { PatientsModule } from './modules/patients/patients.module.js';
 import { TripsModule } from './modules/trips/trips.module.js';
 
@@ -26,6 +27,7 @@ import { TripsModule } from './modules/trips/trips.module.js';
     BoardModule,
     TripsModule,
     PatientsModule,
+    DocumentsModule,
   ],
   providers: [
     // ⚠️ Guard-уудын ДАРААЛАЛ чухал:
