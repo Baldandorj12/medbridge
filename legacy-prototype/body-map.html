@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Биеийн зураглал — шинж тэмдэг сонгох</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#3B4A52; --ink-d:#22323A; --muted:#8A9AA3;
+    --line:#E3E6E5; --line-d:#D2D8D6;
+    --p:#12A67F; --pd:#0D8163; --p-soft:#E3F5EE; --p-bd:#8BD9C1;
+    --blue:#2AA9E0; --blue-d:#1E8DBE; --blue-soft:#E1F2FB; --blue-bd:#9BD7F0;
+    --or:#FF8A3D; --or-d:#DD6D22; --or-soft:#FFF0E4; --or-bd:#FFC79B;
+    --red:#E5484D; --red-d:#C43438;
+    --wash:#F6F8F7;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{background:#DDE3E1;color:var(--ink);font-family:'Nunito',-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-weight:700;
+    display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px 16px 60px;min-height:100vh}
+  .head{max-width:820px;text-align:center}
+  .head h1{font-size:18px;margin:0 0 6px;font-weight:900;color:#2C3A42}
+  .head p{font-size:13px;color:#5E6E76;margin:0;line-height:1.6;font-weight:600}
+  .stage{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap;justify-content:center}
+
+  .phone{width:390px;height:812px;background:#fff;border-radius:42px;
+    box-shadow:0 0 0 11px #12171A,0 0 0 13px #2E3639,0 30px 60px rgba(0,0,0,.28);
+    position:relative;overflow:hidden;display:flex;flex-direction:column;flex:0 0 auto}
+  .notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:150px;height:28px;background:#12171A;border-radius:0 0 18px 18px;z-index:60}
+  .statusbar{height:46px;flex:0 0 auto;display:flex;align-items:flex-end;justify-content:space-between;padding:0 24px 4px;font-size:13px;font-weight:800}
+  .nav{flex:0 0 auto;height:50px;display:flex;align-items:center;gap:10px;padding:0 14px}
+  .nbtn{height:36px;border-radius:12px;border:none;background:transparent;cursor:pointer;display:flex;align-items:center;gap:6px;
+    padding:0 8px;font-family:inherit;font-size:14px;font-weight:800;color:var(--muted)}
+  .nbtn:disabled{opacity:.3;cursor:default}
+  .ntitle{flex:1;text-align:center;font-size:15px;font-weight:900;color:var(--ink-d)}
+  .scroll{flex:1;overflow-y:auto;padding:0 18px 20px;scrollbar-width:none}
+  .scroll::-webkit-scrollbar{display:none}
+  .foot{flex:0 0 auto;padding:12px 18px 24px;border-top:2px solid var(--line)}
+
+  h2.q{font-size:24px;line-height:1.25;margin:10px 0 6px;font-weight:900;letter-spacing:-.02em;color:var(--ink-d)}
+  p.sub{font-size:15px;line-height:1.5;color:var(--muted);margin:0 0 14px;font-weight:700}
+
+  .btn{width:100%;height:54px;border-radius:16px;border:none;border-bottom:4px solid var(--pd);background:var(--p);color:#fff;
+    font-size:15px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;font-family:inherit;padding:0 12px}
+  .btn:active{transform:translateY(4px);border-bottom-width:0;margin-bottom:4px}
+  .btn:disabled{background:#E8ECEA;color:#B2BEC2;border-bottom-color:#DCE2E0;cursor:default;transform:none;margin-bottom:0;border-bottom-width:4px}
+  .btn.hollow{background:#fff;color:var(--p);border:2px solid var(--line);border-bottom:4px solid var(--line-d)}
+  .btn.ghost{background:transparent;border:none;color:var(--muted);height:42px;font-size:13.5px;text-transform:none;letter-spacing:0}
+  .btn.ghost:active{transform:none;margin-bottom:0}
+  .btn.red{background:var(--red);border-bottom-color:var(--red-d)}
+  .btn+.btn{margin-top:8px}
+
+  /* ---------- BODY STAGE ---------- */
+  .bstage{position:relative;background:linear-gradient(180deg,#FCFDFD,#EDF1F0);border:1px solid var(--line);
+    border-radius:22px;overflow:hidden;margin-bottom:10px}
+  .bwrap{position:relative;width:100%;line-height:0}
+  .bwrap img{width:100%;height:auto;display:block;user-select:none;-webkit-user-drag:none}
+  .bsvg{position:absolute;inset:0;width:100%;height:100%}
+  .bsvg{cursor:pointer}
+  .bsvg .rg{fill:rgba(42,169,224,0);stroke:none;pointer-events:none;transition:fill .12s}
+  .bsvg .rg.hot{fill:rgba(42,169,224,.42)}
+  .bsvg .rg.sel{fill:rgba(42,169,224,.62)}
+  .bsvg .rg.sel.hot{fill:rgba(42,169,224,.74)}
+  .bsvg .rg.gw.hot{fill:rgba(18,166,127,.34)}
+  .bsvg.debug .rg{fill:rgba(42,169,224,.14);stroke:#2AA9E0;stroke-width:.35;vector-effect:non-scaling-stroke}
+  .dbgtxt{font-size:2.1px;font-weight:800;fill:#1E8DBE;pointer-events:none}
+
+  .btag{position:absolute;top:9px;left:9px;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:9px;
+    padding:5px 9px;font-size:10.5px;font-weight:900;letter-spacing:.05em;color:#6E7D83;z-index:4;text-transform:uppercase}
+  .btools{position:absolute;top:9px;right:9px;display:flex;flex-direction:column;gap:6px;z-index:4}
+  .btools button{width:40px;height:40px;border-radius:12px;border:1.5px solid var(--line);border-bottom:3px solid var(--line-d);
+    background:#fff;display:grid;place-items:center;cursor:pointer;font-family:inherit;font-size:9.5px;font-weight:900;color:#6E7D83;padding:0}
+  .btools button:active{transform:translateY(2px);border-bottom-width:1px}
+  .btools button.on{background:var(--blue-soft);border-color:var(--blue-bd);color:var(--blue-d)}
+  .btools .gap{height:5px}
+  .bpill{position:absolute;background:#fff;border:1px solid var(--line);border-radius:99px;padding:6px 13px;
+    font-size:11.5px;font-weight:900;letter-spacing:.05em;color:var(--ink-d);box-shadow:0 3px 10px rgba(30,45,52,.15);
+    pointer-events:none;opacity:0;transition:opacity .13s,left .16s,top .16s;white-space:nowrap;z-index:5;
+    transform:translate(-50%,-50%);text-transform:uppercase;max-width:74%;overflow:hidden;text-overflow:ellipsis}
+  .bpill.on{opacity:1}
+  .bhint{text-align:center;font-size:12.5px;color:var(--muted);font-weight:800;padding:0 12px 10px;line-height:1.45}
+  .binfo{margin:0 12px 10px;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;
+    font-size:12.5px;font-weight:800;color:var(--ink-d);line-height:1.45;display:none}
+  .binfo.on{display:block}
+  .binfo b{font-size:13.5px;font-weight:900}
+  .binfo span{display:block;color:var(--muted);font-weight:700;margin-top:2px}
+  .berr{margin:12px;background:var(--or-soft);border:1.5px solid var(--or-bd);border-radius:14px;padding:12px;
+    font-size:12.5px;font-weight:800;color:#8A4D14;line-height:1.55}
+
+  .crumbs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 10px;font-size:12px;font-weight:800;color:var(--muted)}
+  .crumbs button{border:none;background:transparent;font-family:inherit;font-size:12px;font-weight:800;color:var(--blue-d);cursor:pointer;padding:0}
+
+  .sel{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px}
+  .sel .t{background:var(--blue-soft);border:1.5px solid var(--blue-bd);color:var(--blue-d);border-radius:11px;
+    padding:8px 10px;font-size:12.5px;font-weight:800;display:flex;align-items:center;gap:7px;max-width:100%}
+  .sel .t i{font-style:normal;opacity:.75}
+  .sel .t span{opacity:.55;cursor:pointer;font-size:14px;flex:0 0 auto}
+  .sel .t.rf{background:var(--or-soft);border-color:var(--or-bd);color:#8A4D14}
+
+  .card{width:100%;background:#fff;border:2px solid var(--line);border-bottom:4px solid var(--line-d);border-radius:16px;
+    padding:14px;margin-bottom:10px;cursor:pointer;text-align:left;display:flex;align-items:center;gap:12px;font-family:inherit;color:inherit}
+  .card:active{transform:translateY(2px);border-bottom-width:2px;margin-bottom:12px}
+  .card.sel2{border-color:var(--blue-bd);border-bottom-color:var(--blue-bd);background:var(--blue-soft)}
+  .card .tt{font-size:16px;font-weight:800;color:var(--ink-d);line-height:1.3}
+  .card .dd{font-size:13px;color:var(--muted);margin-top:3px;font-weight:700;line-height:1.4}
+  .card .ch{margin-left:auto;color:#C4CFD3;font-size:18px;flex:0 0 auto}
+
+  .chip{border:2px solid var(--line);border-bottom:3px solid var(--line-d);background:#fff;border-radius:12px;padding:9px 13px;
+    font-size:13.5px;font-family:inherit;font-weight:800;color:var(--ink);cursor:pointer}
+  .chip.on{background:var(--blue-soft);border-color:var(--blue-bd);color:var(--blue-d)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+
+  /* ---------- SHEET ---------- */
+  .bg{position:absolute;inset:0;background:rgba(20,30,35,.42);z-index:70;opacity:0;pointer-events:none;transition:opacity .2s}
+  .bg.on{opacity:1;pointer-events:auto}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:26px 26px 0 0;z-index:71;
+    transform:translateY(102%);transition:transform .26s cubic-bezier(.3,.85,.3,1);max-height:88%;display:flex;flex-direction:column}
+  .sheet.on{transform:translateY(0)}
+  .grab{width:44px;height:5px;background:#DDE2E0;border-radius:9px;margin:10px auto 4px;flex:0 0 auto}
+  .sh{padding:8px 18px 0;flex:0 0 auto}
+  .shtop{display:flex;align-items:center;gap:10px}
+  .shtop h3{flex:1;font-size:18px;margin:0;font-weight:900;color:var(--ink-d);line-height:1.3}
+  .shx{width:34px;height:34px;border-radius:11px;border:none;background:var(--wash);cursor:pointer;display:grid;place-items:center;flex:0 0 auto}
+  .srch{display:flex;align-items:center;gap:9px;background:var(--wash);border-radius:13px;padding:0 13px;height:46px;margin-top:12px}
+  .srch input{border:none;outline:none;background:transparent;font-family:inherit;font-size:15px;font-weight:700;width:100%;color:var(--ink-d)}
+  .srch input::placeholder{color:#A9B5B8}
+  .tabs{display:flex;margin-top:12px;border-bottom:2px solid var(--line)}
+  .tabs button{flex:1;height:42px;border:none;background:transparent;font-family:inherit;font-size:14.5px;font-weight:900;
+    color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px}
+  .tabs button.on{color:var(--blue-d);border-bottom-color:var(--blue)}
+  .list{flex:1;overflow-y:auto;padding:2px 18px 6px;scrollbar-width:thin}
+  .row{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1.5px solid #EFF2F0;cursor:pointer}
+  .row:last-child{border-bottom:none}
+  .bx{width:24px;height:24px;border-radius:7px;border:2.5px solid var(--line-d);flex:0 0 auto;display:grid;place-items:center;background:#fff}
+  .row.on .bx{background:var(--blue);border-color:var(--blue)}
+  .lab{font-size:15px;font-weight:700;color:var(--ink-d);line-height:1.35}
+  .row.on .lab{font-weight:800}
+  .rf{margin-left:auto;flex:0 0 auto;background:var(--or-soft);color:#96581F;font-size:9.5px;font-weight:900;border-radius:6px;padding:3px 6px;letter-spacing:.05em}
+  .empty{text-align:center;padding:32px 16px;font-size:14px;color:var(--muted);font-weight:700;line-height:1.6}
+  .shfoot{flex:0 0 auto;padding:11px 18px 20px;border-top:2px solid var(--line)}
+
+  /* ---------- RED FLAG ---------- */
+  .rfx{position:absolute;inset:0;background:var(--or-soft);z-index:90;display:flex;flex-direction:column;
+    padding:68px 22px 26px;transform:translateY(100%);transition:transform .3s cubic-bezier(.3,.85,.3,1)}
+  .rfx.on{transform:translateY(0)}
+  .rfx h2{font-size:27px;line-height:1.22;margin:0 0 12px;font-weight:900;color:#7E4413}
+  .rfx p{font-size:16px;line-height:1.55;color:#96581F;margin:0;font-weight:700}
+  .rfx .w{font-size:14px;background:#fff;border-radius:16px;padding:14px;color:#7E4413;line-height:1.55;margin-top:14px;font-weight:700}
+
+  .notes{width:340px;flex:0 0 auto}
+  .nc{background:#fff;border-radius:18px;padding:16px;margin-bottom:12px;border-bottom:4px solid #D2D8D6}
+  .nc h3{font-size:14px;margin:0 0 9px;font-weight:900;color:#2C3A42}
+  .nc p{font-size:12.5px;line-height:1.6;color:#5E6E76;margin:0 0 8px;font-weight:700}
+  .nc p:last-child{margin-bottom:0}
+  .nc code{background:var(--wash);border-radius:5px;padding:1px 5px;font-size:11.5px}
+  .jump{display:flex;flex-wrap:wrap;gap:5px}
+  .jump button{font-size:11.5px;border:2px solid var(--line);border-bottom:3px solid var(--line-d);background:#fff;
+    border-radius:9px;padding:6px 9px;cursor:pointer;font-family:inherit;color:#5E6E76;font-weight:800}
+  .jump button:hover{border-color:var(--p-bd);color:var(--pd)}
+  @media(max-width:830px){.notes{width:390px}}
+</style>
+</head>
+<body>
+
+<div class="head">
+  <h1>Биеийн зураглал — WebMD маягийн сонголт</h1>
+  <p>Рендер зураг + SVG маск. Хэсэг дээр дарж гүнзгийрч, шинж тэмдгээ хайж сонгоно.</p>
+</div>
+
+<div class="stage">
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="statusbar"><span>9:41</span><span>▮▮▮ ᯤ 􀛨</span></div>
+    <div class="nav">
+      <button class="nbtn" id="nback" onclick="viewBack()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Буцах</button>
+      <div class="ntitle" id="ntitle"></div>
+      <button class="nbtn" onclick="resetAll()">Цэвэрлэх</button>
+    </div>
+    <div class="scroll" id="scroll"></div>
+    <div class="foot" id="foot"></div>
+
+    <div class="bg" id="bg" onclick="closeSheet()"></div>
+    <div class="sheet" id="sheet"></div>
+
+    <div class="rfx" id="rfx">
+      <div style="width:72px;height:72px;border-radius:24px;background:var(--or);border-bottom:5px solid var(--or-d);display:grid;place-items:center;margin-bottom:20px">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M12 8.5v5"/><circle cx="12" cy="17.3" r=".9" fill="#fff" stroke="none"/><path d="M10.3 3.2 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.2a2 2 0 0 0-3.4 0z"/></svg></div>
+      <h2>Энэ шинж яаралтай байж магадгүй</h2>
+      <p>Цаг захиалахыг хүлээхгүйгээр одоо ойрын яаралтай тусламжид хандана уу.</p>
+      <div class="w" id="rfw"></div>
+      <div style="margin-top:auto">
+        <button class="btn red" onclick="alert('Прототип: 103 руу залгах')">103 руу залгах</button>
+        <button class="btn hollow" onclick="alert('Прототип: ойрын яаралтай тусламж')">Ойрын тусламж харах</button>
+        <button class="btn ghost" onclick="hideRF()">Ойлголоо, үргэлжлүүлэх</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div class="nc">
+      <h3>Харагдац руу шууд очих</h3>
+      <div class="jump" id="jump"></div>
+    </div>
+    <div class="nc">
+      <h3>Координат тааруулах</h3>
+      <p>Хажуугийн <b>◫</b> товчийг дарвал бүх хэсгийн хүрээ, нэр харагдана. Байрлал таарахгүй бол
+        <code>bodymap-data.js</code> доторх тухайн мөрийн тоог засна.</p>
+      <p style="margin-bottom:0">Эллипс: <code>e:[cx,cy,rx,ry]</code> · Олон өнцөгт: <code>p:[[x,y],…]</code> ·
+        Хос эллипс: <code>m:[[cx,cy,rx,ry],…]</code>. Бүгд 0–100 хувь.</p>
+    </div>
+    <div class="nc">
+      <h3>Эмнэлзүйн нэршил</h3>
+      <p>Зүүн/баруун талыг <b>өвчтөний талаас</b> нэрлэнэ. Урд харагдац дээр дэлгэцийн зүүн тал нь өвчтөний баруун тал.</p>
+      <p style="margin-bottom:0">Хэвлийг RUQ/LUQ/RLQ/LLQ quadrants болон аюулхай, хүйс, давсагны дээд хэсгээр ангилсан.</p>
+    </div>
+    <div class="nc">
+      <h3>Сан</h3>
+      <p id="stats"></p>
+      <p style="margin-bottom:0">Шинж тэмдгийн жагсаалтыг ерөнхий эмнэлгийн нэр томьёоноос монголоор боловсруулсан.
+        Ажиллуулахаас өмнө эмчээр хянуулна.</p>
+    </div>
+  </div>
+</div>
+
+<script src="bodymap-data.js"></script>
+<script src="symptoms-mn.js"></script>
+<script>
+/* ==================== STATE ==================== */
+let S = {view:'body-front', stack:[], picked:{}, debug:false,
+         sheet:null, q:'', tab:'common', rfSeen:[], rfOff:false};
+
+const IMGW = {};                       /* зургийн харьцаа */
+const regionsOf = v => BM_REGIONS
+  .filter(r=>r.view===v)
+  .slice()
+  .sort((a,b)=>(a.z||0)-(b.z||0));
+
+/* ==================== SHAPES ==================== */
+function shapeSVG(r, cls, extra){
+  const a = `data-rid="${r.id}" data-sx="${bmSxId(r.id)}" class="${cls}" ${extra||''}`;
+  if(r.e) return `<ellipse ${a} cx="${r.e[0]}" cy="${r.e[1]}" rx="${r.e[2]}" ry="${r.e[3]}"/>`;
+  if(r.m) return r.m.map(x=>`<ellipse ${a} cx="${x[0]}" cy="${x[1]}" rx="${x[2]}" ry="${x[3]}"/>`).join('');
+  if(r.p) return `<polygon ${a} points="${r.p.map(pt=>pt.join(',')).join(' ')}"/>`;
+  return '';
+}
+function centroid(r){
+  if(r.e) return [r.e[0], r.e[1]];
+  if(r.m) return [r.m.reduce((s,x)=>s+x[0],0)/r.m.length, r.m.reduce((s,x)=>s+x[1],0)/r.m.length];
+  if(r.p) return [r.p.reduce((s,x)=>s+x[0],0)/r.p.length, r.p.reduce((s,x)=>s+x[1],0)/r.p.length];
+  return [50,50];
+}
+function areaOf(r){
+  if(r.e) return Math.PI*r.e[2]*r.e[3];
+  if(r.m) return r.m.reduce((s,x)=>s+Math.PI*x[2]*x[3],0);
+  if(r.p){
+    let a=0, p=r.p;
+    for(let i=0;i<p.length;i++){ const j=(i+1)%p.length; a += p[i][0]*p[j][1]-p[j][0]*p[i][1]; }
+    return Math.abs(a/2);
+  }
+  return 9999;
+}
+function insideRegion(r,x,y){
+  if(r.e) return insideEllipse(r.e,x,y);
+  if(r.m) return r.m.some(e=>insideEllipse(e,x,y));
+  if(r.p) return insidePoly(r.p,x,y);
+  return false;
+}
+function insideEllipse(e,x,y){
+  const dx=(x-e[0])/(e[2]||1), dy=(y-e[1])/(e[3]||1);
+  return dx*dx+dy*dy <= 1;
+}
+function insidePoly(poly,x,y){
+  let inside=false;
+  for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+    const xi=poly[i][0], yi=poly[i][1], xj=poly[j][0], yj=poly[j][1];
+    const hit=((yi>y)!==(yj>y)) && (x < (xj-xi)*(y-yi)/((yj-yi)||.00001)+xi);
+    if(hit) inside=!inside;
+  }
+  return inside;
+}
+function manualHit(evt){
+  const svg=evt.currentTarget, rect=svg.getBoundingClientRect();
+  const x=(evt.clientX-rect.left)/rect.width*100, y=(evt.clientY-rect.top)/rect.height*100;
+  const hit=regionsOf(S.view)
+    .filter(r=>!r.passive && insideRegion(r,x,y))
+    .sort((a,b)=>((b.z||0)-(a.z||0)) || (areaOf(a)-areaOf(b)))[0];
+  svg.querySelectorAll('.rg.hot').forEach(el=>el.classList.remove('hot'));
+  const info=document.getElementById('binfo');
+  if(!hit){
+    pillOff();
+    if(info){info.classList.remove('on'); info.innerHTML='';}
+    return null;
+  }
+  svg.querySelectorAll(`[data-sx="${bmSxId(hit.id)}"]`).forEach(el=>el.classList.add('hot'));
+  const c=centroid(hit), sid=bmSxId(hit.id);
+  pillOn(hit.id,c[0],c[1]);
+  if(info){
+    const count=sxCount(sid), picked=(S.picked[sid]||[]).length;
+    info.innerHTML=`<b>${bmLabel(hit.id)}</b><span>${hit.opens?'Дэлгэрэнгүй хэсэг нээнэ':count+' шинж тэмдэгтэй жагсаалт'}${picked?' · '+picked+' сонгосон':''}</span>`;
+    info.classList.add('on');
+  }
+  return hit;
+}
+function mapMove(evt){ manualHit(evt); }
+function mapClick(evt){
+  const hit=manualHit(evt);
+  if(hit) tapRegion(hit.id);
+}
+
+/* ==================== RENDER ==================== */
+function render(){
+  const V = BM_VIEWS[S.view];
+  document.getElementById('ntitle').textContent = V.mn;
+  document.getElementById('nback').disabled = !S.stack.length;
+  document.getElementById('scroll').innerHTML = viewBody();
+  document.getElementById('foot').innerHTML = viewFoot();
+  const img = document.querySelector('.bwrap img');
+  if(img) img.onerror = ()=>{ document.getElementById('bstage').innerHTML =
+    `<div class="berr"><b>Зураг ачаалагдсангүй:</b> ${BM_DIR}${V.img}<br><br>
+     Энэ HTML файлыг <b>hospital app</b> хавтас дотор, <b>body-map-webmd-style</b> хавтасны хажууд байлгана уу.</div>`; };
+}
+
+function viewBody(){
+  const V=BM_VIEWS[S.view], R=regionsOf(S.view);
+  const MR=R.filter(r=>!r.passive);
+  const chain=[...S.stack, S.view];
+  return `
+  <div class="crumbs">${chain.map((v,i)=>
+      i===chain.length-1 ? `<b style="color:var(--ink-d)">${BM_VIEWS[v].mn}</b>`
+      : `<button onclick="jumpTo(${i})">${BM_VIEWS[v].mn}</button><span>›</span>`).join('')}</div>
+
+  <div class="bstage" id="bstage">
+    <div class="btag">${V.mn}</div>
+    <div class="btools">
+      ${V.flip?`<button onclick="flipView()" title="Эргүүлэх">${IC.rotate}</button>`:''}
+      ${V.back?`<button onclick="goView('${V.back}',1)" title="Бүтэн бие">${IC.person}</button>`:''}
+      <div class="gap"></div>
+      <button onclick="openList()" title="Жагсаалт">${IC.list}</button>
+      <button onclick="openSx('skin')" title="Арьс">АРЬС</button>
+      <button class="${S.debug?'on':''}" onclick="S.debug=!S.debug;render()" title="Хүрээ харуулах">◫</button>
+    </div>
+    <div class="bpill" id="pill"></div>
+    <div class="bwrap" onmouseleave="pillOff()">
+      <img src="${BM_DIR}${V.img}" alt="${V.mn}">
+      <svg class="bsvg ${S.debug?'debug':''}" viewBox="0 0 100 100" preserveAspectRatio="none"
+           onmousemove="mapMove(event)" onclick="mapClick(event)"
+           style="-webkit-mask-image:url(${BM_DIR}${V.img});mask-image:url(${BM_DIR}${V.img});
+                  -webkit-mask-size:100% 100%;mask-size:100% 100%">
+        ${MR.map(r=>{
+          const on=(S.picked[bmSxId(r.id)]||[]).length;
+          return shapeSVG(r, 'rg'+(on?' sel':'')+(r.opens?' gw':''));
+        }).join('')}
+        ${S.debug ? MR.map(r=>{const c=centroid(r);
+          return `<text class="dbgtxt" x="${c[0]}" y="${c[1]}" text-anchor="middle">${r.id}</text>`;}).join('') : ''}
+      </svg>
+    </div>
+    <div class="bhint">${MR.some(r=>r.opens)
+      ? 'Ногооноор тодрох хэсэг дарахад гүнзгийрнэ. Цэнхэр хэсэг шинж тэмдэг нээнэ.'
+      : 'Хэсэг дээр дарж шинж тэмдгээ сонгоно уу.'}</div>
+    <div class="binfo" id="binfo"></div>
+  </div>
+
+  <div class="chips" style="margin-bottom:12px">
+    <button class="chip ${(S.picked.general||[]).length?'on':''}" onclick="openSx('general')">Бүх бие · ерөнхий</button>
+    <button class="chip ${(S.picked.skin||[]).length?'on':''}" onclick="openSx('skin')">Арьс</button>
+    <button class="chip ${(S.picked.mental||[]).length?'on':''}" onclick="openSx('mental')">Сэтгэл зүй, нойр</button>
+  </div>
+  ${selectionBlock()}`;
+}
+
+function selectionBlock(){
+  const ids=Object.keys(S.picked).filter(k=>S.picked[k].length);
+  if(!ids.length) return `<p class="sub" style="text-align:center;padding:6px 20px 0">Хараахан юу ч сонгоогүй байна.</p>`;
+  const total=ids.reduce((s,k)=>s+S.picked[k].length,0);
+  return `<h2 class="q" style="font-size:19px;margin:14px 0 4px">Сонгосон шинж тэмдэг · ${total}</h2>
+    <p class="sub" style="margin-bottom:10px">Хэсгийн нэр дээр дарж засна.</p>
+    ${ids.map(id=>`
+      <button class="card sel2" onclick="openSx('${id}')">
+        <div style="min-width:0;flex:1">
+          <div class="tt">${bmLabel(id)}</div>
+          <div class="dd">${S.picked[id].join(' · ')}</div>
+        </div><div class="ch">›</div></button>`).join('')}`;
+}
+
+function viewFoot(){
+  const total=Object.keys(S.picked).reduce((s,k)=>s+S.picked[k].length,0);
+  const rf=redFlags();
+  return `${rf.length?`<button class="btn red" style="margin-bottom:8px" onclick="showRF(${JSON.stringify(rf).replace(/"/g,'&quot;')})">
+      ${rf.length} яаралтай шинж тэмдэг сонгосон — харах</button>`:''}
+    <button class="btn" ${total?'':'disabled'} onclick="finish()">
+      ${total?'Үргэлжлүүлэх · '+total+' шинж тэмдэг':'Шинж тэмдэг сонгоно уу'}</button>`;
+}
+function redFlags(){
+  const out=[];
+  Object.keys(S.picked).forEach(id=>sxList(id).forEach(s=>{
+    if(s[1] && S.picked[id].includes(s[0])) out.push(s[0]);
+  }));
+  return [...new Set(out)];
+}
+function finish(){
+  const ids=Object.keys(S.picked).filter(k=>S.picked[k].length);
+  alert('Дараагийн алхам: тодруулах асуултууд.\n\n'+
+    ids.map(id=>bmLabel(id)+': '+S.picked[id].join(', ')).join('\n'));
+}
+
+/* ==================== NAV ==================== */
+function goView(v,root){ if(root){S.stack=[];} else S.stack.push(S.view); S.view=v; render(); scrollTop(); }
+function viewBack(){ if(S.stack.length){ S.view=S.stack.pop(); render(); scrollTop(); } }
+function jumpTo(i){ const c=[...S.stack,S.view]; S.view=c[i]; S.stack=c.slice(0,i); render(); scrollTop(); }
+function flipView(){ const f=BM_VIEWS[S.view].flip; if(f){ S.view=f; S.stack=[]; render(); scrollTop(); } }
+function scrollTop(){ document.getElementById('scroll').scrollTop=0; }
+function tapRegion(id){
+  const r=BM_BYID[id];
+  if(r && r.opens) goView(r.opens); else openSx(id);
+}
+function pillOn(id,x,y){
+  const p=document.getElementById('pill'); if(!p)return;
+  p.textContent=bmLabel(id);
+  const right = x <= 55;                       /* хэсгийн хажууд тавина, дээр нь биш */
+  p.style.left = (right ? Math.min(x+7,86) : Math.max(x-7,14)) + '%';
+  p.style.top  = y + '%';
+  p.style.transform = right ? 'translate(0,-50%)' : 'translate(-100%,-50%)';
+  p.classList.add('on');
+}
+function pillOff(){
+  const p=document.getElementById('pill'); if(p)p.classList.remove('on');
+  document.querySelectorAll('.bsvg .rg.hot').forEach(el=>el.classList.remove('hot'));
+  const info=document.getElementById('binfo'); if(info){info.classList.remove('on'); info.innerHTML='';}
+}
+function resetAll(){ S.picked={}; S.rfOff=false; render(); }
+
+/* ==================== SYMPTOM SHEET ==================== */
+function openSx(id){ S.sheet=bmSxId(id); S.q=''; S.tab='common'; drawSheet(); }
+function sheetRows(){
+  const all=sxList(S.sheet).map(s=>({l:s[0],rf:s[1]||0}));
+  const q=S.q.trim().toLowerCase();
+  if(q) return all.filter(x=>x.l.toLowerCase().includes(q));
+  if(S.tab==='common') return all.slice(0,8);
+  return all;
+}
+function drawSheet(){
+  const id=S.sheet, sel=S.picked[id]||[], rows=sheetRows(), total=sxCount(id);
+  const sh=document.getElementById('sheet');
+  sh.className='sheet on';
+  sh.innerHTML=`
+    <div class="grab"></div>
+    <div class="sh">
+      <div class="shtop"><h3>${bmLabel(id)}</h3>
+        <button class="shx" onclick="closeSheet()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6E7D83" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="srch">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#A9B5B8" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg>
+        <input placeholder="Шинж тэмдэг хайх" value="${esc(S.q)}" oninput="S.q=this.value;drawSheet();focusQ()"></div>
+      <div class="tabs">
+        <button class="${S.tab==='all'?'on':''}" onclick="S.tab='all';drawSheet()">Бүгд (${total})</button>
+        <button class="${S.tab==='common'?'on':''}" onclick="S.tab='common';drawSheet()">Түгээмэл</button></div>
+    </div>
+    <div class="list">
+      ${rows.length? rows.map(r=>`
+        <div class="row ${sel.includes(r.l)?'on':''}" onclick="pick('${id}',${esc(JSON.stringify(r.l))})">
+          <div class="bx">${sel.includes(r.l)?TICK:''}</div>
+          <div class="lab">${r.l}</div>
+          ${r.rf?'<div class="rf">ЯАРАЛТАЙ</div>':''}</div>`).join('')
+        : `<div class="empty">«${esc(S.q)}» олдсонгүй.<br>Өөр үгээр хайх эсвэл зовиураа өөрөө бичнэ үү.</div>`}
+    </div>
+    <div class="shfoot">
+      <button class="btn" onclick="closeSheet()">${sel.length?'Болсон · '+sel.length+' сонгосон':'Болсон'}</button>
+      ${sel.length?`<button class="btn ghost" onclick="S.picked['${id}']=[];drawSheet()">Сонголтыг цэвэрлэх</button>`:''}
+    </div>`;
+  document.getElementById('bg').classList.add('on');
+}
+function pick(id,label){
+  S.picked[id]=S.picked[id]||[];
+  const i=S.picked[id].indexOf(label);
+  if(i>=0) S.picked[id].splice(i,1); else S.picked[id].push(label);
+  if(!S.picked[id].length) delete S.picked[id];
+  drawSheet();
+}
+function closeSheet(){
+  const id=S.sheet;
+  document.getElementById('sheet').className='sheet';
+  document.getElementById('bg').classList.remove('on');
+  S.sheet=null; render();
+  const fresh=sxList(id).filter(s=>s[1]&&(S.picked[id]||[]).includes(s[0])&&!S.rfSeen.includes(s[0])).map(s=>s[0]);
+  if(fresh.length && !S.rfOff) setTimeout(()=>showRF(fresh),260);
+}
+function focusQ(){ const i=document.querySelector('.srch input'); if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);} }
+function openList(){
+  const R=regionsOf(S.view);
+  S.sheet=null;
+  const sh=document.getElementById('sheet'); sh.className='sheet on';
+  sh.innerHTML=`<div class="grab"></div>
+    <div class="sh"><div class="shtop"><h3>${BM_VIEWS[S.view].mn} — хэсгүүд</h3>
+      <button class="shx" onclick="closeSheet()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6E7D83" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
+    <div class="list" style="padding-top:10px">
+      ${R.filter(r=>!r.alias).map(r=>`<button class="card ${(S.picked[bmSxId(r.id)]||[]).length?'sel2':''}" onclick="closeSheet();tapRegion('${r.id}')">
+        <div style="min-width:0;flex:1"><div class="tt">${r.mn}</div>
+        <div class="dd">${r.opens?'Дэд харагдац нээнэ':(S.picked[bmSxId(r.id)]||[]).length?S.picked[bmSxId(r.id)].join(', '):sxCount(bmSxId(r.id))+' шинж тэмдэг'}</div></div>
+        <div class="ch">›</div></button>`).join('')}
+    </div>
+    <div class="shfoot"><button class="btn hollow" onclick="closeSheet()">Хаах</button></div>`;
+  document.getElementById('bg').classList.add('on');
+}
+
+/* ==================== RED FLAG ==================== */
+function showRF(list){
+  S.rfSeen=[...new Set([...S.rfSeen,...list])];
+  document.getElementById('rfw').innerHTML='<b>Бидний анзаарсан шинж:</b><br>'+list.map(x=>'• '+x).join('<br>');
+  document.getElementById('rfx').classList.add('on');
+}
+function hideRF(){ S.rfOff=true; document.getElementById('rfx').classList.remove('on'); }
+
+/* ==================== UTIL ==================== */
+const TICK='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5 10-11"/></svg>';
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+function sxList(id, seen){
+  seen=seen||new Set();
+  const v=SX[id];
+  if(Array.isArray(v)) return v;
+  if(typeof v==='string' && v[0]==='@' && !seen.has(id)){
+    seen.add(id);
+    return sxList(v.slice(1), seen);
+  }
+  return [];
+}
+function sxCount(id){ return sxList(id).length; }
+const IC={
+ rotate:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6E7D83" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="9.5" ry="4.6"/><path d="M7.5 10.6 5.4 12.6l2.4 1.7M16.5 13.4l2.1-2-2.4-1.7"/></svg>',
+ person:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6E7D83" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="3.4"/><path d="M12 10.4v6M12 16.4l-3 5M12 16.4l3 5M7.6 12 12 11l4.4 1"/></svg>',
+ list:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6E7D83" stroke-width="2.2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.6" cy="6" r="1.2" fill="#6E7D83" stroke="none"/><circle cx="4.6" cy="12" r="1.2" fill="#6E7D83" stroke="none"/><circle cx="4.6" cy="18" r="1.2" fill="#6E7D83" stroke="none"/></svg>'
+};
+
+/* ==================== BOOT ==================== */
+document.getElementById('jump').innerHTML =
+  Object.keys(BM_VIEWS).map(v=>`<button onclick="goView('${v}',1)">${BM_VIEWS[v].mn}</button>`).join('');
+const nSx = Object.keys(SX).reduce((s,k)=>s+sxCount(k),0);
+const nRf = Object.keys(SX).reduce((s,k)=>s+sxList(k).filter(x=>x[1]).length,0);
+document.getElementById('stats').innerHTML =
+  `<b>${BM_REGIONS.length}</b> биеийн хэсэг · <b>${Object.keys(BM_VIEWS).length}</b> харагдац ·
+   <b>${nSx}</b> шинж тэмдэг, үүнээс <b>${nRf}</b> нь яаралтай.`;
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,741 @@
+// ============================================================================
+//  Шанхайн эмнэлгийн туслах — өгөгдлийн сангийн схем
+//  PostgreSQL 16 + Prisma
+//
+//  ⚠️ Эрүүл мэндийн эмзэг өгөгдөл: `@encrypted` тэмдэглэгээтэй талбарууд
+//     аппликейшн түвшинд AES-256-GCM-ээр шифрлэгдэнэ (packages/shared/crypto).
+//     Prisma middleware автоматаар шифрлэж/тайлна.
+// ============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+//  ХЭРЭГЛЭГЧ БА ЭРХ
+// ============================================================================
+
+enum Role {
+  patient
+  doctor
+  coordinator
+  admin
+}
+
+model User {
+  id           String   @id @default(cuid())
+  phone        String   @unique // E.164: +9769911xxxx
+  phoneVerified Boolean @default(false)
+  passwordHash String? // нэмэлт арга; үндсэн нь OTP
+  role         Role     @default(patient)
+  locale       String   @default("mn")
+
+  // Хятад эмчид өгөгдөл дамжуулах тусдаа зөвшөөрөл (PRD §4.1)
+  crossBorderConsentAt DateTime?
+  termsAcceptedAt      DateTime?
+
+  disabledAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  patients      Patient[]
+  sessions      Session[]
+  otpChallenges OtpChallenge[]
+  subscriptions Subscription[]
+  payments      Payment[]
+  auditLogs     AuditLog[]     @relation("ActorAuditLogs")
+  assignedBoards BoardRequest[] @relation("AssignedDoctor")
+
+  @@index([role])
+}
+
+model Session {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokenHash String   @unique
+  userAgent        String?
+  ip               String?
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime @default(now())
+
+  @@index([userId])
+}
+
+model OtpChallenge {
+  id         String    @id @default(cuid())
+  userId     String?
+  user       User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phone      String
+  codeHash   String
+  attempts   Int       @default(0)
+  consumedAt DateTime?
+  expiresAt  DateTime
+  createdAt  DateTime  @default(now())
+
+  @@index([phone, createdAt])
+}
+
+// ============================================================================
+//  ӨВЧТӨНИЙ ПРОФАЙЛ
+// ============================================================================
+
+enum Relation {
+  self
+  parent
+  child
+  spouse
+  sibling
+  other
+}
+
+enum Sex {
+  male
+  female
+  other
+}
+
+model Patient {
+  id       String   @id @default(cuid())
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  relation Relation
+  name     String /// @encrypted
+  birthYear Int?
+  sex      Sex?
+  phone    String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+
+  documents     Document[]
+  consultations Consultation[]
+
+  @@index([userId])
+}
+
+enum DocumentKind {
+  diagnosis // онош, эмчийн бичиг
+  labResult // шинжилгээний хариу
+  medication // эмийн жагсаалт
+  imaging // КТ, МРТ, хэт авиан
+  other
+}
+
+model Document {
+  id        String       @id @default(cuid())
+  patientId String
+  patient   Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  kind      DocumentKind
+  title     String? /// @encrypted
+  note      String? /// @encrypted
+
+  // Хувийн S3 bucket дахь түлхүүр. Хандалт зөвхөн signed URL-ээр.
+  storageKey String
+  mimeType   String
+  sizeBytes  Int
+  checksum   String
+
+  consultationId String?
+  consultation   Consultation? @relation(fields: [consultationId], references: [id])
+
+  uploadedAt DateTime  @default(now())
+  deletedAt  DateTime?
+
+  @@index([patientId])
+  @@index([consultationId])
+}
+
+// ============================================================================
+//  ЛАВЛАГААНЫ САН — биеийн зураглал, шинж тэмдэг
+// ============================================================================
+
+/// Биеийн зураглалын шатлалт бүс: харагдац → их бүс → дэд бүс → цэг
+model BodyRegion {
+  id       String  @id // 'torso-front.abdomen.epigastric'
+  parentId String?
+  parent   BodyRegion?  @relation("RegionTree", fields: [parentId], references: [id])
+  children BodyRegion[] @relation("RegionTree")
+
+  view      String // body-front | body-back | head-front | ...
+  nameMn    String
+  nameCn    String?
+  nameLatin String?
+
+  /// Дэлгэц дээрх сонголтын талбай (polygon эсвэл circle) — SVG координат
+  hitArea Json?
+
+  /// Дэлгэц уншигчид зориулсан тайлбар (PRD §4.5)
+  a11yLabel String?
+
+  sortOrder Int @default(0)
+
+  symptoms   Symptom[]              @relation("RegionSymptoms")
+  selections ConsultationRegion[]
+
+  @@index([parentId])
+  @@index([view])
+}
+
+model Symptom {
+  id      String  @id // 'epigastric.pain-after-eating'
+  nameMn  String
+  nameCn  String?
+  descMn  String?
+
+  /// Улаан тугийн жин 0–100. Дүрэм packages/domain/red-flag-rules.ts-д.
+  redFlagWeight Int @default(0)
+
+  /// Клиник ойлголтууд (packages/domain/concepts.ts).
+  /// Яаралтай шинжийн дүрэм ЗӨВХӨН эдгээрт тулгуурлана — монгол текстэд биш.
+  /// Ингэснээр шинж тэмдгийн нэр засварлахад дүрэм чимээгүй эвдрэхгүй.
+  concepts String[] @default([])
+
+  regions  BodyRegion[]           @relation("RegionSymptoms")
+  selected ConsultationSymptom[]
+
+  sortOrder Int @default(0)
+}
+
+// ============================================================================
+//  ЛАВЛАГААНЫ САН — эмнэлэг
+// ============================================================================
+
+model Department {
+  id       String  @id // 'gastroenterology'
+  nameMn   String
+  nameCn   String
+  hospitals HospitalDepartment[]
+}
+
+/// Мэдээллийн баталгаажуулалтын төлөв (прототипийн ШАЛГАСАН / MOCK)
+enum VerificationStatus {
+  verified // эх сурвалжаас баталгаажсан
+  unverified // баталгаажаагүй
+  mock // зөвхөн демо өгөгдөл
+}
+
+model Hospital {
+  id      String @id @default(cuid())
+  nameCn  String
+  nameMn  String
+  nameEn  String?
+
+  addressCn String
+  addressMn String?
+  branch    String?
+  latitude  Float?
+  longitude Float?
+
+  /// "Яагаад энэ эмнэлэг вэ" тайлбар
+  rationaleMn String?
+
+  priceMinCny Int?
+  priceMaxCny Int?
+  waitHours   Int?
+
+  hasInterpreterMn Boolean @default(false)
+  acceptsForeigners Boolean @default(false)
+
+  nameStatus      VerificationStatus @default(unverified)
+  addressStatus   VerificationStatus @default(unverified)
+  rationaleStatus VerificationStatus @default(unverified)
+  verifiedAt      DateTime?
+  sourceUrl       String?
+
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  departments     HospitalDepartment[]
+  tags            HospitalTag[]
+  recommendations HospitalRecommendation[]
+}
+
+model HospitalDepartment {
+  hospitalId   String
+  hospital     Hospital   @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  departmentId String
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  /// Тухайн тасгийн хүч 0–100 — эрэмбэлэлтэд ашиглана
+  strength Int @default(50)
+
+  @@id([hospitalId, departmentId])
+}
+
+model HospitalTag {
+  id         String             @id @default(cuid())
+  hospitalId String
+  hospital   Hospital           @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  labelMn    String
+  status     VerificationStatus @default(unverified)
+
+  @@index([hospitalId])
+}
+
+// ============================================================================
+//  ЗӨВЛӨГӨӨНИЙ МӨЧЛӨГ (гол entity)
+// ============================================================================
+
+enum ConsultationStatus {
+  draft // зовиур оруулж байгаа
+  submitted // илгээгдсэн, санал гарсан
+  boardRequested // Doctor Board хүсэлт үүссэн
+  boardCompleted // дүгнэлт гарсан
+  tripPlanning // аялал төлөвлөж байна
+  completed
+  cancelled
+}
+
+enum IntentType {
+  findHospital // эмнэлэг хайх
+  symptomCheck // зовиур шалгах
+  planTrip // аялал төлөвлөх
+}
+
+model Consultation {
+  id String @id @default(cuid())
+
+  /// Нэвтрэхээс ӨМНӨ зовиур оруулах боломжтой тул эхэндээ хоосон байна
+  /// (PRD F-4.4). Нэвтэрсний дараа профайлд холбогдоно.
+  patientId String?
+  patient   Patient? @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  /// Нэвтрэхээс өмнөх сессийг таних түлхүүр. Таамаглах боломжгүй UUID байх ёстой —
+  /// энэ утгыг мэдэх нь тухайн зовиурт хандах эрх өгнө.
+  /// Хэрэглэгчид холбогдмогц null болно (дахин эзэмших боломжгүй).
+  anonymousSessionId String?
+
+  intent IntentType?
+  status ConsultationStatus @default(draft)
+
+  /// Хэрэглэгчийн чөлөөт тайлбар
+  freeText String? /// @encrypted
+
+  /// Дуу хоолойн бичлэгээс гарсан текст
+  transcript String? /// @encrypted
+
+  hasRedFlag       Boolean   @default(false)
+  redFlagDismissedAt DateTime?
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  submittedAt DateTime?
+
+  regions         ConsultationRegion[]
+  answers         ConsultationAnswer[]
+  redFlagEvents   RedFlagEvent[]
+  recommendations HospitalRecommendation[]
+  documents       Document[]
+  boardRequest    BoardRequest?
+  tripPlan        TripPlan?
+  auditLogs       AuditLog[]
+
+  @@index([patientId])
+  @@index([status])
+  @@index([anonymousSessionId])
+}
+
+model ConsultationRegion {
+  id             String       @id @default(cuid())
+  consultationId String
+  consultation   Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  regionId       String
+  region         BodyRegion   @relation(fields: [regionId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  symptoms ConsultationSymptom[]
+
+  @@unique([consultationId, regionId])
+}
+
+enum Severity {
+  mild
+  moderate
+  severe
+}
+
+model ConsultationSymptom {
+  id                   String             @id @default(cuid())
+  consultationRegionId String
+  consultationRegion   ConsultationRegion @relation(fields: [consultationRegionId], references: [id], onDelete: Cascade)
+  symptomId            String
+  symptom              Symptom            @relation(fields: [symptomId], references: [id])
+
+  severity     Severity?
+  durationDays Int?
+
+  @@unique([consultationRegionId, symptomId])
+}
+
+model ConsultationAnswer {
+  id             String       @id @default(cuid())
+  consultationId String
+  consultation   Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+
+  questionId String
+  /// Сонгосон хариултын түлхүүр; 'unknown' үргэлж боломжтой (PRD F-1.4)
+  value      String
+
+  answeredAt DateTime @default(now())
+
+  @@unique([consultationId, questionId])
+}
+
+model RedFlagEvent {
+  id             String       @id @default(cuid())
+  consultationId String
+  consultation   Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+
+  ruleId   String // red-flag-rules.ts дахь дүрмийн ID
+  matched  Json // ямар шинж тэмдэг/хариулт дүрэмд нийцсэн
+  severity String // 'emergency' | 'urgent'
+
+  /// Хэрэглэгч анхааруулгыг хаасан ч энэ бүртгэл үлдэнэ (PRD F-2.3)
+  dismissedAt   DateTime?
+  notifiedTeamAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([consultationId])
+}
+
+model HospitalRecommendation {
+  id             String       @id @default(cuid())
+  consultationId String
+  consultation   Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  hospitalId     String
+  hospital       Hospital     @relation(fields: [hospitalId], references: [id])
+
+  departmentId String?
+  rank         Int
+  score        Float
+  /// Яагаад энэ эмнэлгийг санал болгосны тайлбар (тухайн хэрэглэгчид тохируулсан)
+  reasonMn     String?
+
+  selectedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@unique([consultationId, hospitalId])
+  @@index([consultationId, rank])
+}
+
+// ============================================================================
+//  БАГЦ БА ТӨЛБӨР
+// ============================================================================
+
+enum PlanId {
+  free
+  precheck
+  board
+  care
+}
+
+model Plan {
+  id        PlanId  @id
+  nameMn    String
+  priceMnt  Int
+  unitMn    String?
+  rank      Int
+  isActive  Boolean @default(true)
+
+  features      PlanFeature[]
+  subscriptions Subscription[]
+}
+
+model PlanFeature {
+  id       String  @id @default(cuid())
+  planId   PlanId
+  plan     Plan    @relation(fields: [planId], references: [id], onDelete: Cascade)
+  labelMn  String
+  included Boolean
+  sortOrder Int    @default(0)
+
+  @@index([planId])
+}
+
+enum SubscriptionStatus {
+  pendingPayment
+  active
+  expired
+  refunded
+  cancelled
+}
+
+model Subscription {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planId PlanId
+  plan   Plan   @relation(fields: [planId], references: [id])
+
+  /// Тухайн багц ямар зөвлөгөөний мөчлөгт хамаарахыг заана
+  consultationId String?
+
+  status    SubscriptionStatus @default(pendingPayment)
+  startsAt  DateTime?
+  expiresAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  payments Payment[]
+
+  @@index([userId, status])
+}
+
+enum PaymentProvider {
+  qpay
+  card
+  bankTransfer
+}
+
+enum PaymentStatus {
+  created
+  pending
+  paid
+  failed
+  refunded
+}
+
+model Payment {
+  id             String       @id @default(cuid())
+  userId         String
+  user           User         @relation(fields: [userId], references: [id])
+  subscriptionId String?
+  subscription   Subscription? @relation(fields: [subscriptionId], references: [id])
+
+  provider   PaymentProvider
+  amountMnt  Int
+  status     PaymentStatus   @default(created)
+
+  /// Давхар төлбөрөөс сэргийлнэ (Архитектур §5)
+  idempotencyKey String @unique
+
+  providerRef String?
+  rawWebhook  Json?
+
+  paidAt     DateTime?
+  refundedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+  @@index([status])
+}
+
+// ============================================================================
+//  DOCTOR BOARD
+// ============================================================================
+
+enum BoardChannel {
+  appVideo
+  wechat
+  phone
+}
+
+enum BoardStage {
+  submitted // Хүсэлт илгээгдсэн
+  documentsReview // Бичиг баримт шалгаж байна
+  mnDoctorReview // Монгол эмч урьдчилж уншиж байна
+  schedulingCn // Хятад эмчтэй цаг тулгаж байна
+  scheduled // Зөвлөгөөний цаг баталгаажсан
+  consultationDone // Зөвлөгөө дууссан
+  planReady // Үйл ажиллагааны төлөвлөгөө бэлэн
+}
+
+enum BoardOutcomeType {
+  come // Шанхайд ирж үзүүлэх нь зүйтэй
+  tests // Эхлээд Монголд нэмэлт шинжилгээ
+  watch // Онлайнаар хянах
+  emergency // Яаралтай тусламж
+}
+
+model BoardRequest {
+  id             String       @id @default(cuid())
+  consultationId String       @unique
+  consultation   Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+
+  stage   BoardStage   @default(submitted)
+  channel BoardChannel?
+
+  requestedSlot   DateTime?
+  confirmedSlot   DateTime?
+  meetingUrl      String?
+  wechatState     Int          @default(0)
+
+  assignedDoctorId String?
+  assignedDoctor   User?   @relation("AssignedDoctor", fields: [assignedDoctorId], references: [id])
+
+  /// Координатор/эмчийн дотоод тэмдэглэл — өвчтөнд харагдахгүй
+  internalNotes String? /// @encrypted
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  statusEvents BoardStatusEvent[]
+  outcome      BoardOutcome?
+
+  @@index([stage])
+  @@index([assignedDoctorId])
+}
+
+model BoardStatusEvent {
+  id             String       @id @default(cuid())
+  boardRequestId String
+  boardRequest   BoardRequest @relation(fields: [boardRequestId], references: [id], onDelete: Cascade)
+
+  stage     BoardStage
+  noteMn    String?
+  actorId   String?
+  createdAt DateTime   @default(now())
+
+  @@index([boardRequestId, createdAt])
+}
+
+model BoardOutcome {
+  id             String       @id @default(cuid())
+  boardRequestId String       @unique
+  boardRequest   BoardRequest @relation(fields: [boardRequestId], references: [id], onDelete: Cascade)
+
+  type       BoardOutcomeType
+  titleMn    String
+  summaryMn  String /// @encrypted
+  /// Гол цэгүүдийн жагсаалт
+  points     Json
+
+  recommendedHospitalId String?
+  recommendedDeptId     String?
+
+  issuedByDoctorId String?
+  issuedAt         DateTime @default(now())
+
+  /// Өвчтөн уншсан эсэх
+  acknowledgedAt DateTime?
+}
+
+// ============================================================================
+//  АЯЛЛЫН ТӨЛӨВЛӨЛТ
+// ============================================================================
+
+enum TripItemKind {
+  flight
+  hotel
+  pickup
+  interpreter
+}
+
+/// Сонгох боломжит хувилбаруудын каталог (лавлагаа)
+model TripOption {
+  id        String       @id @default(cuid())
+  kind      TripItemKind
+  titleMn   String
+  descMn    String?
+  priceMnt  Int
+  isActive  Boolean      @default(true)
+  sortOrder Int          @default(0)
+
+  selections TripSelection[]
+
+  @@index([kind])
+}
+
+model TripPlan {
+  id             String       @id @default(cuid())
+  consultationId String       @unique
+  consultation   Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+
+  /// Зөвхөн BoardOutcome.type === come үед нээгдэнэ (PRD F-7.1)
+  unlockedAt DateTime?
+
+  arrivalDate DateTime?
+  nights      Int       @default(4)
+
+  visaChecklist Json @default("[false,false,false,false]")
+
+  /// Тухайн үеийн ханшаар царцаасан нийт төсөв
+  totalBudgetMnt Int?
+  budgetSnapshot Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  selections TripSelection[]
+}
+
+model TripSelection {
+  id         String       @id @default(cuid())
+  tripPlanId String
+  tripPlan   TripPlan     @relation(fields: [tripPlanId], references: [id], onDelete: Cascade)
+  kind       TripItemKind
+  optionId   String
+  option     TripOption   @relation(fields: [optionId], references: [id])
+
+  quantity Int @default(1)
+  priceMnt Int // сонгосон үеийн үнэ (царцаасан)
+
+  @@unique([tripPlanId, kind])
+}
+
+// ============================================================================
+//  ХЯНАЛТ, АУДИТ
+// ============================================================================
+
+/// Append-only. UPDATE/DELETE эрх DB түвшинд хаагдсан. 7 жил хадгална.
+model AuditLog {
+  id String @id @default(cuid())
+
+  actorId   String?
+  actor     User?   @relation("ActorAuditLogs", fields: [actorId], references: [id])
+  actorRole Role?
+
+  action       String // 'consultation.read' | 'document.download' | ...
+  resourceType String
+  resourceId   String?
+
+  consultationId String?
+  consultation   Consultation? @relation(fields: [consultationId], references: [id])
+
+  ip        String?
+  userAgent String?
+  metadata  Json?
+
+  createdAt DateTime @default(now())
+
+  @@index([actorId, createdAt])
+  @@index([resourceType, resourceId])
+  @@index([consultationId])
+  @@index([createdAt])
+}
+
+/// Эмчилгээний дараах 30 хоногийн хяналт (Care багц)
+model FollowUp {
+  id             String   @id @default(cuid())
+  consultationId String
+  dueAt          DateTime
+  titleMn        String
+  noteMn         String?
+  completedAt    DateTime?
+  createdAt      DateTime @default(now())
+
+  @@index([consultationId])
+  @@index([dueAt])
+}
+
+/// Аяллын горимд офлайн кэшлэгдэх хятад фразууд
+model Phrase {
+  id           String @id @default(cuid())
+  mn           String
+  cn           String
+  pronunciation String?
+  category     String @default("general")
+  sortOrder    Int    @default(0)
+}

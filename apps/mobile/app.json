@@ -1,0 +1,8 @@
+{
+  "expo": {
+    "name": "Hospital Assistant",
+    "slug": "hospital-assistant",
+    "scheme": "hospital",
+    "plugins": ["expo-router", "expo-secure-store"]
+  }
+}
