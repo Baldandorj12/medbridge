@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { IPaymentProvider, PaymentInvoice } from './payment.provider.js';
+import type { IPaymentProvider, PaymentInvoice, PaymentRefund } from './payment.provider.js';
 
 @Injectable()
 export class MockPaymentProvider implements IPaymentProvider {
@@ -11,6 +11,22 @@ export class MockPaymentProvider implements IPaymentProvider {
     return {
       providerRef: `mock_${input.paymentId}`,
       invoiceUrl: `mock://pay/${input.paymentId}?amount=${input.amountMnt}`,
+    };
+  }
+
+  async refundPayment(input: {
+    paymentId: string;
+    providerRef: string;
+    amountMnt: number;
+    reason: string;
+  }): Promise<PaymentRefund> {
+    return {
+      providerRefundRef: `mock_refund_${input.paymentId}`,
+      raw: {
+        providerRef: input.providerRef,
+        amountMnt: input.amountMnt,
+        reason: input.reason,
+      },
     };
   }
 

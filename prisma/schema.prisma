@@ -505,6 +505,7 @@ enum PaymentStatus {
   paid
   failed
   refunded
+  cancelled
 }
 
 model Payment {
