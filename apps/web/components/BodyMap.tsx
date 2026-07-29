@@ -21,7 +21,9 @@ function RegionShape({
     onKeyDown: (event: React.KeyboardEvent<SVGElement>) => {
       if (event.key === 'Enter' || event.key === ' ') onSelect(region);
     },
-    className: `cursor-pointer stroke-[0.8] ${selected ? 'fill-[#12A67F]/45 stroke-[#0D8163]' : 'fill-[#2AA9E0]/20 stroke-[#1E8DBE]'}`,
+    className: selected
+      ? 'cursor-pointer fill-[#12A67F]/20 stroke-[#0D8163]/80 stroke-[0.8]'
+      : 'cursor-pointer fill-transparent stroke-transparent',
   };
 
   const h = region.hitArea;
@@ -80,14 +82,15 @@ export function BodyMap({
 }) {
   const aspect = VIEW_ASPECT[view] ?? VIEW_ASPECT['body-front']!;
   const grouped = groupRegions(allRegions.map((r) => ({ ...r, nameMn: r.nameMn })));
+  const selectedRegions = allRegions.filter((region) => selectedIds.includes(region.id));
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div
-        className="relative mx-auto w-full max-w-[390px] overflow-hidden rounded-sm border border-[#E3E6E5] bg-[#F6F8F7]"
+        className="relative mx-auto w-full max-w-[360px] overflow-hidden rounded-sm border border-[#E3E6E5] bg-white shadow-sm"
         style={{ aspectRatio: aspect.ratio }}
       >
-        <Image src={`/body/${view}.png`} alt="" fill className="object-fill" priority />
+        <Image src={`/body/${view}.png`} alt="" fill className="object-contain p-2" priority />
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0">
           {regions.map((region) => (
             <RegionShape
@@ -100,25 +103,42 @@ export function BodyMap({
         </svg>
       </div>
 
-      <div className="rounded-sm border border-[#E3E6E5] p-3">
-        <h2 className="text-sm font-black">Жагсаалтаас сонгох</h2>
-        <p className="mb-3 mt-1 text-xs leading-5 text-[#8A9AA3]">
-          Зураглал дээрээс олдохгүй бол эндээс сонгоно уу. Бүх биеийн хэсэг энд байна.
-        </p>
+      {selectedRegions.length > 0 ? (
+        <div className="flex flex-wrap gap-2">
+          {selectedRegions.map((region) => (
+            <button
+              key={region.id}
+              type="button"
+              onClick={() => onSelect(region)}
+              className="rounded-sm border border-[#0D8163] bg-[#E3F5EE] px-3 py-2 text-sm font-black text-[#0D8163]"
+            >
+              {region.nameMn} x
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      <div className="rounded-sm border border-[#E3E6E5] bg-white p-3 shadow-sm">
+        <div className="mb-3">
+          <h2 className="text-base font-black text-[#22323A]">Биеийн хэсгээ жагсаалтаас сонгоно уу</h2>
+          <p className="mt-1 text-sm leading-5 text-[#5E6E76]">
+            Утсан дээр жижиг дүрс дарахаас илүү энэ жагсаалт найдвартай. Олон хэсэг сонгож болно.
+          </p>
+        </div>
 
         {grouped.map(({ group, regions: items }) => (
           <section key={group.id} className="mb-4 last:mb-0">
-            <h3 className="mb-2 text-xs font-black uppercase tracking-wider text-[#12A67F]">
+            <h3 className="mb-2 text-sm font-black text-[#12A67F]">
               {group.labelMn}
             </h3>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {items.map((region) => (
                 <button
                   key={region.id}
                   type="button"
                   aria-pressed={selectedIds.includes(region.id)}
                   onClick={() => onSelect(region as BodyRegion)}
-                  className={`min-h-11 rounded-sm border px-3 py-2 text-left text-sm font-black ${
+                  className={`min-h-12 rounded-sm border px-3 py-2 text-left text-sm font-black leading-5 ${
                     selectedIds.includes(region.id)
                       ? 'border-[#0D8163] bg-[#E3F5EE] text-[#0D8163]'
                       : 'border-[#E3E6E5] bg-white text-[#3B4A52]'
