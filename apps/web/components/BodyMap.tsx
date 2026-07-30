@@ -4,46 +4,6 @@ import Image from 'next/image';
 import { groupRegions } from '@hospital/domain';
 import type { BodyRegion } from '@hospital/shared';
 
-function RegionShape({
-  region,
-  selected,
-  onSelect,
-}: {
-  region: BodyRegion & { hitArea?: any };
-  selected: boolean;
-  onSelect: (region: BodyRegion) => void;
-}) {
-  const common = {
-    role: 'button',
-    tabIndex: 0,
-    'aria-label': region.a11yLabel ?? region.nameMn,
-    onClick: () => onSelect(region),
-    onKeyDown: (event: React.KeyboardEvent<SVGElement>) => {
-      if (event.key === 'Enter' || event.key === ' ') onSelect(region);
-    },
-    className: selected
-      ? 'cursor-pointer fill-[#12A67F]/20 stroke-[#0D8163]/80 stroke-[0.8]'
-      : 'cursor-pointer fill-transparent stroke-transparent',
-  };
-
-  const h = region.hitArea;
-  if (!h) return null;
-  if (h.type === 'polygon') return <polygon points={h.points.map((p: number[]) => p.join(',')).join(' ')} {...common} />;
-  if (h.type === 'ellipse') return <ellipse cx={h.cx} cy={h.cy} rx={h.rx} ry={h.ry} {...common} />;
-  if (h.type === 'circle') return <circle cx={h.cx} cy={h.cy} r={h.r} {...common} />;
-  if (h.type === 'rect') return <rect x={h.x} y={h.y} width={h.w} height={h.h} rx={2} {...common} />;
-  if (h.type === 'multiEllipse') {
-    return (
-      <g>
-        {h.items.map((item: any, index: number) => (
-          <ellipse key={index} cx={item.cx} cy={item.cy} rx={item.rx} ry={item.ry} {...common} />
-        ))}
-      </g>
-    );
-  }
-  return null;
-}
-
 /**
  * ⚠️ ЗУРАГНЫ ХАРЬЦАА БА ДАРААЛСАН ДАВХАРГА
  *
@@ -63,14 +23,11 @@ const VIEW_ASPECT: Record<string, { ratio: string; width: number; height: number
 
 export function BodyMap({
   view,
-  regions,
   allRegions,
   selectedIds,
   onSelect,
 }: {
   view: 'body-front' | 'body-back' | 'head-front';
-  /** Тухайн харагдац дээр зурагдах бүсүүд */
-  regions: BodyRegion[];
   /**
    * БҮХ бүс — жагсаалтад харуулна.
    * ⚠️ Зураглал зөвхөн 3 харагдац дэмждэг тул цээж, хэвлий зэрэг бүсүүд
@@ -87,20 +44,10 @@ export function BodyMap({
   return (
     <div className="space-y-3">
       <div
-        className="relative mx-auto w-full max-w-[360px] overflow-hidden rounded-sm border border-[#E3E6E5] bg-white shadow-sm"
+        className="relative mx-auto w-full max-w-[270px] overflow-hidden rounded-sm border border-[#E3E6E5] bg-white shadow-sm"
         style={{ aspectRatio: aspect.ratio }}
       >
-        <Image src={`/body/${view}.png`} alt="" fill className="object-contain p-2" priority />
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0">
-          {regions.map((region) => (
-            <RegionShape
-              key={region.id}
-              region={region}
-              selected={selectedIds.includes(region.id)}
-              onSelect={onSelect}
-            />
-          ))}
-        </svg>
+        <Image src={`/body/${view}.png`} alt="" fill className="object-contain p-2 opacity-95" priority />
       </div>
 
       {selectedRegions.length > 0 ? (

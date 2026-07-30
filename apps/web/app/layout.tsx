@@ -11,7 +11,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="mn">
       <body>
-        <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col bg-white shadow-sm">
+        <main className="mx-auto flex min-h-screen w-full max-w-[430px] flex-col bg-white shadow-sm">
           <div className="flex-1">{children}</div>
           <Disclaimer />
         </main>
