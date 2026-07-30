@@ -24,6 +24,10 @@ export default function BodyMapPage() {
   }, []);
 
   const selectRegion = (region: BodyRegion) => {
+    if (region.id === 'head' && view !== 'head-front') {
+      setView('head-front');
+    }
+
     setSelected((current) => {
       const next = current.includes(region.id) ? current.filter((id) => id !== region.id) : [...current, region.id];
       if (next.length > 0) setSelectedRegionId(next[next.length - 1]!);
@@ -35,7 +39,7 @@ export default function BodyMapPage() {
     <div className="space-y-4 p-5">
       <div>
         <h1 className="text-2xl font-black text-[#22323A]">Биеийн хэсгээ сонгоно уу</h1>
-        <p className="mt-1 text-sm leading-6 text-[#5E6E76]">Олон бүс сонгож болно. Доорх жагсаалт нь зураглалгүй хувилбар.</p>
+        <p className="mt-1 text-sm leading-6 text-[#5E6E76]">Зураг дээр дарж том хэсгээ сонгоно. Жижиг хэсэг хэрэгтэй бол тухайн хэсгийн ойр харагдац нээгдэнэ.</p>
       </div>
       <div className="grid grid-cols-3 gap-2">
         {views.map((item) => (
@@ -50,6 +54,7 @@ export default function BodyMapPage() {
         allRegions={allRegions}
         selectedIds={selected}
         onSelect={selectRegion}
+        onViewChange={setView}
       />
 
       {selected.length > 0 && (

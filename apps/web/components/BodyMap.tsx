@@ -2,16 +2,54 @@
 
 import Image from 'next/image';
 import { useState } from 'react';
-import { groupRegions } from '@hospital/domain';
-import type { BodyRegion, HitArea } from '@hospital/shared';
+import type { BodyRegion } from '@hospital/shared';
 
 const VIEW_ASPECT: Record<string, { ratio: string; width: number; height: number }> = {
   'body-front': { ratio: '3 / 4', width: 900, height: 1200 },
   'body-back': { ratio: '3 / 4', width: 900, height: 1200 },
   'head-front': { ratio: '1 / 1', width: 900, height: 900 },
 };
+const DRAW_EXCLUDED_REGION_IDS = new Set(['eyes']);
 
-function labelPosition(hitArea: HitArea | null | undefined): { left: string; top: string } | null {
+type DrawableHitArea =
+  | { type: 'polygon'; points: Array<[number, number]> }
+  | { type: 'ellipse'; cx: number; cy: number; rx: number; ry: number }
+  | { type: 'circle'; cx: number; cy: number; r: number }
+  | { type: 'rect'; x: number; y: number; w: number; h: number }
+  | { type: 'multiEllipse'; items: Array<[number, number, number, number] | { cx: number; cy: number; rx: number; ry: number }> };
+
+function drawableHitArea(region: BodyRegion): DrawableHitArea | null {
+  return (region.hitArea as DrawableHitArea | null | undefined) ?? null;
+}
+
+function flattenRegions(regions: BodyRegion[]): BodyRegion[] {
+  return regions.flatMap((region) => [region, ...flattenRegions(region.children ?? [])]);
+}
+
+function hitAreaSize(region: BodyRegion): number {
+  const hitArea = drawableHitArea(region);
+  if (!hitArea) return 0;
+  if (hitArea.type === 'rect') return hitArea.w * hitArea.h;
+  if (hitArea.type === 'circle') return Math.PI * hitArea.r * hitArea.r;
+  if (hitArea.type === 'ellipse') return Math.PI * hitArea.rx * hitArea.ry;
+  if (hitArea.type === 'multiEllipse') {
+    return hitArea.items.reduce((sum, item) => {
+      const rx = Array.isArray(item) ? item[2] : item.rx;
+      const ry = Array.isArray(item) ? item[3] : item.ry;
+      return sum + Math.PI * rx * ry;
+    }, 0);
+  }
+
+  let area = 0;
+  for (let index = 0; index < hitArea.points.length; index += 1) {
+    const current = hitArea.points[index]!;
+    const next = hitArea.points[(index + 1) % hitArea.points.length]!;
+    area += current[0] * next[1] - next[0] * current[1];
+  }
+  return Math.abs(area / 2);
+}
+
+function labelPosition(hitArea: DrawableHitArea | null | undefined): { left: string; top: string } | null {
   if (!hitArea) return null;
 
   if (hitArea.type === 'polygon') {
@@ -25,6 +63,13 @@ function labelPosition(hitArea: HitArea | null | undefined): { left: string; top
   if (hitArea.type === 'rect') return { left: `${hitArea.x + hitArea.w / 2}%`, top: `${hitArea.y + hitArea.h / 2}%` };
   if (hitArea.type === 'circle') return { left: `${hitArea.cx}%`, top: `${hitArea.cy}%` };
   if (hitArea.type === 'ellipse') return { left: `${hitArea.cx}%`, top: `${hitArea.cy}%` };
+  if (hitArea.type === 'multiEllipse') {
+    const first = hitArea.items[0];
+    if (!first) return null;
+    const cx = Array.isArray(first) ? first[0] : first.cx;
+    const cy = Array.isArray(first) ? first[1] : first.cy;
+    return { left: `${cx}%`, top: `${cy}%` };
+  }
 
   return null;
 }
@@ -60,18 +105,28 @@ function RegionShape({
       }
     },
     className: selected
-      ? 'cursor-pointer fill-[#12A67F]/10 stroke-[#0D8163]/70 stroke-[0.5]'
+      ? 'cursor-pointer fill-[#12A67F]/10 stroke-transparent outline-none'
       : active
-        ? 'cursor-pointer fill-[#12A67F]/10 stroke-[#0D8163]/50 stroke-[0.35]'
-        : 'cursor-pointer fill-transparent stroke-transparent',
+        ? 'cursor-pointer fill-[#12A67F]/10 stroke-transparent outline-none'
+        : 'cursor-pointer fill-transparent stroke-transparent outline-none',
   };
 
-  const hitArea = region.hitArea;
+  const hitArea = drawableHitArea(region);
   if (!hitArea) return null;
   if (hitArea.type === 'polygon') return <polygon points={hitArea.points.map((point) => point.join(',')).join(' ')} {...common} />;
   if (hitArea.type === 'ellipse') return <ellipse cx={hitArea.cx} cy={hitArea.cy} rx={hitArea.rx} ry={hitArea.ry} {...common} />;
   if (hitArea.type === 'circle') return <circle cx={hitArea.cx} cy={hitArea.cy} r={hitArea.r} {...common} />;
   if (hitArea.type === 'rect') return <rect x={hitArea.x} y={hitArea.y} width={hitArea.w} height={hitArea.h} rx={2} {...common} />;
+  if (hitArea.type === 'multiEllipse') {
+    return (
+      <g>
+        {hitArea.items.map((item, index) => {
+          const [cx, cy, rx, ry] = Array.isArray(item) ? item : [item.cx, item.cy, item.rx, item.ry];
+          return <ellipse key={index} cx={cx} cy={cy} rx={rx} ry={ry} {...common} />;
+        })}
+      </g>
+    );
+  }
   return null;
 }
 
@@ -81,29 +136,35 @@ export function BodyMap({
   allRegions,
   selectedIds,
   onSelect,
+  onViewChange,
 }: {
   view: 'body-front' | 'body-back' | 'head-front';
   regions: BodyRegion[];
   allRegions: BodyRegion[];
   selectedIds: string[];
   onSelect: (region: BodyRegion) => void;
+  onViewChange: (view: 'body-front' | 'body-back' | 'head-front') => void;
 }) {
   const aspect = VIEW_ASPECT[view] ?? VIEW_ASPECT['body-front']!;
-  const grouped = groupRegions(allRegions.map((region) => ({ ...region, nameMn: region.nameMn })));
-  const selectedRegions = allRegions.filter((region) => selectedIds.includes(region.id));
+  const visibleRegions = flattenRegions(regions);
+  const drawableRegions = [...visibleRegions]
+    .filter((region) => drawableHitArea(region) && !DRAW_EXCLUDED_REGION_IDS.has(region.id))
+    .sort((left, right) => hitAreaSize(right) - hitAreaSize(left));
+  const selectedRegions = flattenRegions(allRegions).filter((region) => selectedIds.includes(region.id));
   const [activeRegionId, setActiveRegionId] = useState<string | null>(null);
-  const activeRegion = regions.find((region) => region.id === activeRegionId) ?? selectedRegions.at(-1) ?? null;
-  const activeLabelPosition = labelPosition(activeRegion?.hitArea);
+  const activeRegion = visibleRegions.find((region) => region.id === activeRegionId) ?? selectedRegions.at(-1) ?? null;
+  const activeLabelPosition = labelPosition(activeRegion ? drawableHitArea(activeRegion) : null);
+  const imageMaxWidth = view === 'head-front' ? 'max-w-[330px]' : 'max-w-[300px]';
 
   return (
     <div className="space-y-3">
       <div
-        className="relative mx-auto w-full max-w-[300px] overflow-hidden rounded-sm border border-[#E3E6E5] bg-white shadow-sm"
+        className={`relative mx-auto w-full ${imageMaxWidth} overflow-hidden rounded-sm border border-[#E3E6E5] bg-white shadow-sm`}
         style={{ aspectRatio: aspect.ratio }}
       >
         <Image src={`/body/${view}.png`} alt="" fill className="object-contain p-2 opacity-95" priority />
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0">
-          {regions.map((region) => (
+          {drawableRegions.map((region) => (
             <RegionShape
               key={region.id}
               region={region}
@@ -124,6 +185,16 @@ export function BodyMap({
         ) : null}
       </div>
 
+      {view === 'head-front' ? (
+        <button
+          type="button"
+          onClick={() => onViewChange('body-front')}
+          className="w-full rounded-sm border border-[#D9E1DE] bg-white px-3 py-2 text-sm font-black text-[#3B4A52]"
+        >
+          Бүтэн бие рүү буцах
+        </button>
+      ) : null}
+
       {selectedRegions.length > 0 ? (
         <div className="flex flex-wrap gap-2">
           {selectedRegions.map((region) => (
@@ -141,34 +212,35 @@ export function BodyMap({
 
       <div className="rounded-sm border border-[#E3E6E5] bg-white p-3 shadow-sm">
         <div className="mb-3">
-          <h2 className="text-base font-black text-[#22323A]">Биеийн хэсгээ сонгоно уу</h2>
+          <h2 className="text-base font-black text-[#22323A]">
+            {view === 'head-front' ? 'Толгой, нүүрний хэсэг' : 'Зураг дээрээс хэсгээ сонгоно уу'}
+          </h2>
           <p className="mt-1 text-sm leading-5 text-[#5E6E76]">
-            Зураг дээр дарж болно. Хэрэв хэсэг жижиг санагдвал доорх жагсаалтаас сонгоно.
+            {view === 'head-front'
+              ? 'Нүд, хамар, ам, чих зэрэг жижиг хэсэг дээр хүрэхэд нэр нь цэвэр харагдана.'
+              : 'Толгой дээр дарвал толгой, нүүрний томруулсан зураг нээгдэнэ.'}
           </p>
         </div>
 
-        {grouped.map(({ group, regions: items }) => (
-          <section key={group.id} className="mb-4 last:mb-0">
-            <h3 className="mb-2 text-sm font-black text-[#12A67F]">{group.labelMn}</h3>
-            <div className="grid grid-cols-2 gap-2">
-              {items.map((region) => (
-                <button
-                  key={region.id}
-                  type="button"
-                  aria-pressed={selectedIds.includes(region.id)}
-                  onClick={() => onSelect(region as BodyRegion)}
-                  className={`min-h-12 rounded-sm border px-3 py-2 text-left text-sm font-black leading-5 ${
-                    selectedIds.includes(region.id)
-                      ? 'border-[#0D8163] bg-[#E3F5EE] text-[#0D8163]'
-                      : 'border-[#E3E6E5] bg-white text-[#3B4A52]'
-                  }`}
-                >
-                  {region.nameMn}
-                </button>
-              ))}
-            </div>
-          </section>
-        ))}
+        <div className="grid grid-cols-2 gap-2">
+          {visibleRegions.slice(0, view === 'head-front' ? 14 : 10).map((region) => (
+            <button
+              key={region.id}
+              type="button"
+              aria-pressed={selectedIds.includes(region.id)}
+              onMouseEnter={() => setActiveRegionId(region.id)}
+              onFocus={() => setActiveRegionId(region.id)}
+              onClick={() => onSelect(region)}
+              className={`min-h-12 rounded-sm border px-3 py-2 text-left text-sm font-black leading-5 ${
+                selectedIds.includes(region.id)
+                  ? 'border-[#0D8163] bg-[#E3F5EE] text-[#0D8163]'
+                  : 'border-[#E3E6E5] bg-white text-[#3B4A52]'
+              }`}
+            >
+              {region.nameMn}
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );
