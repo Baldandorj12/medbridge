@@ -11,11 +11,14 @@ const views = ['body-front', 'body-back', 'head-front'] as const;
 
 export default function BodyMapPage() {
   const [view, setView] = useState<(typeof views)[number]>('body-front');
+  const [regions, setRegions] = useState<BodyRegion[]>([]);
   const [allRegions, setAllRegions] = useState<BodyRegion[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
 
-  // Зураглал зөвхөн 3 харагдац дэмждэг ч бүсүүд 8 харагдацад тархсан.
-  // Жагсаалт нь БҮХ бүсийг хүртээмжтэй байлгана (docs/09-BODYMAP-ISSUES.md).
+  useEffect(() => {
+    void api.catalog.bodyRegions(view).then(setRegions);
+  }, [view]);
+
   useEffect(() => {
     void api.catalog.bodyRegions().then(setAllRegions);
   }, []);
@@ -43,6 +46,7 @@ export default function BodyMapPage() {
       </div>
       <BodyMap
         view={view}
+        regions={regions}
         allRegions={allRegions}
         selectedIds={selected}
         onSelect={selectRegion}
