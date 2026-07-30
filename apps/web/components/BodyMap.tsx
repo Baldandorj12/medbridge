@@ -9,7 +9,7 @@ const VIEW_ASPECT: Record<string, { ratio: string; width: number; height: number
   'body-back': { ratio: '3 / 4', width: 900, height: 1200 },
   'head-front': { ratio: '1 / 1', width: 900, height: 900 },
 };
-const DRAW_EXCLUDED_REGION_IDS = new Set(['eyes']);
+const DRAW_EXCLUDED_REGION_IDS = new Set(['eyes', 'general', 'scalp']);
 
 type DrawableHitArea =
   | { type: 'polygon'; points: Array<[number, number]> }
@@ -105,9 +105,9 @@ function RegionShape({
       }
     },
     className: selected
-      ? 'cursor-pointer fill-[#12A67F]/10 stroke-transparent outline-none'
+      ? 'cursor-pointer fill-transparent stroke-transparent outline-none'
       : active
-        ? 'cursor-pointer fill-[#12A67F]/10 stroke-transparent outline-none'
+        ? 'cursor-pointer fill-transparent stroke-transparent outline-none'
         : 'cursor-pointer fill-transparent stroke-transparent outline-none',
   };
 
@@ -137,6 +137,7 @@ export function BodyMap({
   selectedIds,
   onSelect,
   onViewChange,
+  onActiveRegionChange,
 }: {
   view: 'body-front' | 'body-back' | 'head-front';
   regions: BodyRegion[];
@@ -144,6 +145,7 @@ export function BodyMap({
   selectedIds: string[];
   onSelect: (region: BodyRegion) => void;
   onViewChange: (view: 'body-front' | 'body-back' | 'head-front') => void;
+  onActiveRegionChange?: (region: BodyRegion) => void;
 }) {
   const aspect = VIEW_ASPECT[view] ?? VIEW_ASPECT['body-front']!;
   const visibleRegions = flattenRegions(regions);
@@ -155,6 +157,10 @@ export function BodyMap({
   const activeRegion = visibleRegions.find((region) => region.id === activeRegionId) ?? selectedRegions.at(-1) ?? null;
   const activeLabelPosition = labelPosition(activeRegion ? drawableHitArea(activeRegion) : null);
   const imageMaxWidth = view === 'head-front' ? 'max-w-[330px]' : 'max-w-[300px]';
+  const activateRegion = (region: BodyRegion) => {
+    setActiveRegionId(region.id);
+    onActiveRegionChange?.(region);
+  };
 
   return (
     <div className="space-y-3">
@@ -162,7 +168,7 @@ export function BodyMap({
         className={`relative mx-auto w-full ${imageMaxWidth} overflow-hidden rounded-sm border border-[#E3E6E5] bg-white shadow-sm`}
         style={{ aspectRatio: aspect.ratio }}
       >
-        <Image src={`/body/${view}.png`} alt="" fill className="object-contain p-2 opacity-95" priority />
+        <Image src={`/body/${view}.png`} alt="" fill className="object-contain opacity-95" priority />
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0">
           {drawableRegions.map((region) => (
             <RegionShape
@@ -171,7 +177,7 @@ export function BodyMap({
               selected={selectedIds.includes(region.id)}
               active={activeRegionId === region.id}
               onSelect={onSelect}
-              onActivate={(item) => setActiveRegionId(item.id)}
+              onActivate={activateRegion}
             />
           ))}
         </svg>
@@ -209,39 +215,6 @@ export function BodyMap({
           ))}
         </div>
       ) : null}
-
-      <div className="rounded-sm border border-[#E3E6E5] bg-white p-3 shadow-sm">
-        <div className="mb-3">
-          <h2 className="text-base font-black text-[#22323A]">
-            {view === 'head-front' ? 'Толгой, нүүрний хэсэг' : 'Зураг дээрээс хэсгээ сонгоно уу'}
-          </h2>
-          <p className="mt-1 text-sm leading-5 text-[#5E6E76]">
-            {view === 'head-front'
-              ? 'Нүд, хамар, ам, чих зэрэг жижиг хэсэг дээр хүрэхэд нэр нь цэвэр харагдана.'
-              : 'Толгой дээр дарвал толгой, нүүрний томруулсан зураг нээгдэнэ.'}
-          </p>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2">
-          {visibleRegions.slice(0, view === 'head-front' ? 14 : 10).map((region) => (
-            <button
-              key={region.id}
-              type="button"
-              aria-pressed={selectedIds.includes(region.id)}
-              onMouseEnter={() => setActiveRegionId(region.id)}
-              onFocus={() => setActiveRegionId(region.id)}
-              onClick={() => onSelect(region)}
-              className={`min-h-12 rounded-sm border px-3 py-2 text-left text-sm font-black leading-5 ${
-                selectedIds.includes(region.id)
-                  ? 'border-[#0D8163] bg-[#E3F5EE] text-[#0D8163]'
-                  : 'border-[#E3E6E5] bg-white text-[#3B4A52]'
-              }`}
-            >
-              {region.nameMn}
-            </button>
-          ))}
-        </div>
-      </div>
     </div>
   );
 }
