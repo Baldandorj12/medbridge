@@ -1,4 +1,4 @@
-name: Deploy web to GitHub Pages
+name: Deploy static site to GitHub Pages
 
 on:
   push:
@@ -19,26 +19,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-
-      - name: Build web app
-        run: pnpm --filter @hospital/web build
-        env:
-          GITHUB_PAGES: 'true'
-
       - uses: actions/configure-pages@v5
-
+      - name: Prepare site
+        run: |
+          mkdir -p _site
+          cp index.html hospitals.json schema.sql ARCHITECTURE.md _site/
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: apps/web/out
+          path: _site
 
   deploy:
     environment:

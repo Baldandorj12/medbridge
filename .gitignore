@@ -1,31 +1,5 @@
-node_modules/
-dist/
-build/
-.next/
-out/
-.expo/
-coverage/
-
-# ⚠️ Нууц утга агуулна — хэзээ ч commit хийхгүй
-.env
-.env.local
-.env.*.local
-*.pem
-*.key
-
+_site/
+.codex-runtime/
+*.log
 .DS_Store
 Thumbs.db
-*.log
-.turbo/
-.vercel/
-.pnpm-store/
-.codex-runtime/
-*.tsbuildinfo
-.idea/
-.vscode/*
-!.vscode/extensions.json
-.git.disabled
-.git.empty
-
-# Local portable PostgreSQL used for development/seed verification
-.local-postgres/

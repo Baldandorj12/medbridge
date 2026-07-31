@@ -296,16 +296,47 @@ const DOCTORS=[
  {id:4,n:"Э. Наранцэцэг",sp:"Хүүхдийн эмч",yr:11,r:5.0,p:40000,ic:"👩‍⚕️",t:"t4",lic:"MN-PED-2076",lang:"Монгол · Хятад · Англи",bio:"Хүүхдийн зүрхний төрөлхийн гажгийн зөвлөгөө."}
 ];
 const HOSPITALS=[
- {id:1,n:"Бээжингийн хавдар судлалын эмнэлэг",cn:"北京肿瘤医院",city:"Бээжин",sp:["Хавдар"],grade:"3甲",intl:true,lang:"MN · EN · RU",lvl:"Дунд",wait:"7 хоног",r:4.8,ic:"🏥",t:"t2",est:"18–45 сая ₮"},
- {id:2,n:"Фувай зүрхний төв",cn:"阜外医院",city:"Бээжин",sp:["Зүрх"],grade:"3甲",intl:true,lang:"EN · RU",lvl:"Өндөр",wait:"10 хоног",r:4.9,ic:"🫀",t:"t1",est:"25–60 сая ₮"},
- {id:3,n:"Шанхай Руйжин эмнэлэг",cn:"上海瑞金医院",city:"Шанхай",sp:["Дотор","Мэдрэл"],grade:"3甲",intl:true,lang:"EN",lvl:"Дунд",wait:"5 хоног",r:4.7,ic:"🏨",t:"t3",est:"12–30 сая ₮"},
- {id:4,n:"Гуанжоу Сун Ятсен I эмнэлэг",cn:"中山大学附属第一医院",city:"Гуанжоу",sp:["Ортопед","Шилжүүлэн суулгах"],grade:"3甲",intl:true,lang:"EN",lvl:"Дунд",wait:"14 хоног",r:4.6,ic:"🦴",t:"t4",est:"20–50 сая ₮"}
+ {id:"SH-001",n:"Ruijin Hospital",cn:"瑞金医院",city:"Шанхай",district:"Huangpu",grade:"3甲",r:4.9,
+  sp:["Хавдар","Зүрх","Дотор","Мэдрэл"],lang:["MN","EN","RU"],wait:"7–14 хоног",intl:true,
+  addr:"No. 197 Ruijin Second Road, Huangpu District",
+  hi:["CAR-T эмчилгээ","Чихрийн шижин мэс засал (#1 дэлхий)","Цусны хавдар"],
+  tel:"+86-21-6437-0045",mail:"rjh_intl@rjh.com.cn",ic:"🏥",t:"t2"},
+ {id:"SH-002",n:"Huashan Hospital",cn:"华山医院",city:"Шанхай",district:"Jing'an",grade:"3甲",r:4.9,
+  sp:["Мэдрэл"],lang:["MN","EN","JP","KR"],wait:"10–14 хоног",intl:true,
+  addr:"No. 12 Middle Wulumuqi Road, Jing'an District",
+  hi:["Тархины хавдар мэс засал","DBS Паркинсон","Нурууны мэс засал"],
+  tel:"+86-21-5288-7999",mail:"huashan_intl@fudan.edu.cn",ic:"🧠",t:"t4"},
+ {id:"SH-003",n:"Zhongshan Hospital",cn:"中山医院",city:"Шанхай",district:"Xuhui",grade:"3甲",r:4.9,
+  sp:["Зүрх","Шилжүүлэн суулгах"],lang:["MN","EN","RU"],wait:"7–10 хоног",intl:true,
+  addr:"No. 180 Fenglin Road, Xuhui District",
+  hi:["Зүрх судлал (#1 Хятад)","TAVR","Элэг шилжүүлэн суулгах"],
+  tel:"+86-21-6404-1990",mail:"",ic:"🫀",t:"t1"},
+ {id:"SH-004",n:"Fudan Shanghai Cancer Center",cn:"复旦大学附属肿瘤医院",city:"Шанхай",district:"Xuhui",grade:"3甲",r:4.8,
+  sp:["Хавдар"],lang:["MN","EN"],wait:"10–14 хоног",intl:true,
+  addr:"No. 270 Dong'an Road, Xuhui District",
+  hi:["Хөхний хавдар","Ходоодны хавдар","Протон эмчилгээ"],
+  tel:"+86-21-6417-5590",mail:"",ic:"🎗️",t:"t2"},
+ {id:"SH-005",n:"Shanghai Sixth People's Hospital",cn:"上海市第六人民医院",city:"Шанхай",district:"Xuhui",grade:"3甲",r:4.7,
+  sp:["Ортопед","Дотор"],lang:["MN","EN"],wait:"5–10 хоног",intl:true,
+  addr:"No. 600 Yishan Road, Xuhui District",
+  hi:["Үеэр солих","Гар микро мэс засал","Хэт авиан шинжилгээ"],
+  tel:"+86-21-6436-9181",mail:"",ic:"🦴",t:"t3"},
+ {id:"SH-006",n:"Shanghai Ninth People's Hospital",cn:"上海第九人民医院",city:"Шанхай",district:"Huangpu / Pudong",grade:"3甲",r:4.8,
+  sp:["Ортопед","Нүд"],lang:["MN","EN","JP","KR","AR","RU","ID"],wait:"3–7 хоног",intl:true,
+  addr:"No. 639 Zhizaoju Road, Huangpu District",
+  hi:["Нүүр амны мэс засал (#1 Хятад)","Гоо сайхны мэс засал","Микро мэс засал"],
+  tel:"+86-21-2327-1699",mail:"international@sh9hospital.com",ic:"👁️",t:"t4"},
+ {id:"SH-007",n:"Shanghai United Family Hospital",cn:"上海和睦家医院",city:"Шанхай",district:"Changning",grade:"JCI",r:4.9,
+  sp:["Бүгд"],lang:["EN","MN","JP","KR"],wait:"1–3 хоног",intl:true,
+  addr:"No. 1139 Xinyun Road, Changning District",
+  hi:["24/7 яаралтай тусламж","Төрөх","Хүүхдийн эмчилгээ","Даатгал шууд тооцоо"],
+  tel:"+86-21-2216-3900",mail:"",ic:"🏨",t:"t1"}
 ];
 const TRANSLATORS=[
- {id:1,n:"Ц. Ганзориг",city:"Бээжин",hsk:"HSK 6",yr:6,h:40000,d:300000,r:4.9,g:"Эрэгтэй",ic:"🧑‍💼",t:"t1",sp:["Хавдар","Зүрх"],ver:true,busy:[]},
- {id:2,n:"Н. Сарантуяа",city:"Бээжин",hsk:"HSK 6",yr:4,h:35000,d:260000,r:4.8,g:"Эмэгтэй",ic:"👩‍💼",t:"t2",sp:["Эмэгтэйчүүд","Хүүхэд","Хавдар"],ver:true,busy:["2026-08-15"]},
- {id:3,n:"Б. Мөнхзул",city:"Шанхай",hsk:"HSK 5",yr:3,h:30000,d:220000,r:4.6,g:"Эмэгтэй",ic:"👩‍💼",t:"t3",sp:["Дотор"],ver:true,busy:[]},
- {id:4,n:"Д. Энхбаяр",city:"Гуанжоу",hsk:"HSK 6",yr:8,h:45000,d:330000,r:5.0,g:"Эрэгтэй",ic:"🧑‍💼",t:"t4",sp:["Ортопед","Шилжүүлэн суулгах"],ver:true,busy:[]}
+ {id:1,n:"Ц. Ганзориг",city:"Шанхай",hsk:"HSK 6",yr:6,h:40000,d:300000,r:4.9,g:"Эрэгтэй",ic:"🧑‍💼",t:"t1",sp:["Хавдар","Зүрх"],ver:true,busy:[]},
+ {id:2,n:"Н. Сарантуяа",city:"Шанхай",hsk:"HSK 6",yr:4,h:35000,d:260000,r:4.8,g:"Эмэгтэй",ic:"👩‍💼",t:"t2",sp:["Хавдар","Нүд"],ver:true,busy:["2026-08-15"]},
+ {id:3,n:"Б. Мөнхзул",city:"Шанхай",hsk:"HSK 5",yr:3,h:30000,d:220000,r:4.6,g:"Эмэгтэй",ic:"👩‍💼",t:"t3",sp:["Дотор","Мэдрэл"],ver:true,busy:[]},
+ {id:4,n:"Д. Энхбаяр",city:"Бээжин",hsk:"HSK 6",yr:8,h:45000,d:330000,r:5.0,g:"Эрэгтэй",ic:"🧑‍💼",t:"t4",sp:["Ортопед","Шилжүүлэн суулгах"],ver:true,busy:[]}
 ];
 const FLOW=[
  ["draft","Ноорог","Бүртгэл үүссэн"],
@@ -319,8 +350,9 @@ const FLOW=[
  ["in_service","Үйлчилгээ явагдаж буй",""],
  ["completed","Дууссан","Follow-up боломжтой"]
 ];
-const CITIES=["Бүгд","Бээжин","Шанхай","Гуанжоу"];
-const SPECS=["Бүгд","Хавдар","Зүрх","Мэдрэл","Ортопед","Дотор","Шилжүүлэн суулгах"];
+const CITIES=["Бүгд",...new Set(HOSPITALS.map(h=>h.city))];
+const SPECS=["Бүгд",...new Set(HOSPITALS.flatMap(h=>h.sp).filter(s=>s!=="Бүгд"))];
+const hasSpec=(h,s)=>s==="Бүгд"||h.sp.includes("Бүгд")||h.sp.includes(s);
 
 /* ==================================================================
    ТӨЛӨВ
@@ -330,8 +362,8 @@ const S={
   registered:true, name:"Б. Золжаргал", city:"Улаанбаатар",
   intake:null,
   files:[{n:"CT_zurag_2026-07.pdf",s:"2.4 MB",c:"Дүрс оношилгоо"},{n:"tsusnii_shinjilgee.jpg",s:"860 KB",c:"Лаборатори"}],
-  doctor:null, hospital:null, translator:null, date:"2026-08-15", city2:"Бээжин", spec:"Хавдар",
-  viewDoc:1, viewHos:1, viewTr:1,
+  doctor:null, hospital:null, translator:null, date:"2026-08-15", city2:"Бүгд", spec:"Бүгд", mnOnly:false,
+  viewDoc:1, viewHos:"SH-001", viewTr:1,
   status:"draft",
   payments:[
     {k:"consult",n:"Эмчийн онлайн зөвлөгөө",a:50000,paid:false},
@@ -443,9 +475,9 @@ const heart=(k,id)=>`<button class="fav ${S.fav[k+id]?"on":""}" onclick="event.s
 const cardDoc=d=>`<div class="card" onclick="openDoc(${d.id})">${heart("d",d.id)}
   <div class="thumb ${d.t}">${d.ic}</div><h4>${d.n}</h4><div class="meta">${d.sp} · ${d.yr} жил</div>
   <div class="row"><span class="price">${M(d.p)}</span><span class="rate">⭐ ${d.r}</span></div></div>`;
-const cardHos=h=>`<div class="card" onclick="openHos(${h.id})">${heart("h",h.id)}
+const cardHos=h=>`<div class="card" onclick="openHos('${h.id}')">${heart("h",h.id)}
   <div class="thumb ${h.t}">${h.ic}</div><h4>${h.n}</h4><div class="meta">${h.city} · ${h.grade}</div>
-  <div class="row"><span class="price">${h.wait}</span><span class="rate">⭐ ${h.r}</span></div></div>`;
+  <div class="row"><span class="price" style="font-size:11.5px">${h.wait}</span><span class="rate">⭐ ${h.r}</span></div></div>`;
 
 /* ---------- Асуулга ---------- */
 function scrIntake(){
@@ -516,38 +548,47 @@ function requestConsult(id){
 
 /* ---------- Эмнэлэг ---------- */
 function scrHospitals(){
-  const list=HOSPITALS.filter(h=>(S.city2==="Бүгд"||h.city===S.city2)&&(S.spec==="Бүгд"||h.sp.includes(S.spec)));
-  return `<div class="sub" style="margin-top:10px">Олон улсын өвчтөн хүлээн авдаг, гэрээт эмнэлгүүд.</div>
+  const list=HOSPITALS.filter(h=>(S.city2==="Бүгд"||h.city===S.city2)&&hasSpec(h,S.spec)&&(!S.mnOnly||h.lang.includes("MN")));
+  return `<div class="sub" style="margin-top:10px">Олон улсын өвчтөн хүлээн авдаг, гэрээт эмнэлгүүд. Нийт ${HOSPITALS.length}.</div>
   <div class="chips">${CITIES.map(c=>`<button class="chip ${S.city2===c?"on":""}" onclick="S.city2='${c}';render()"><i>📍</i>${c}</button>`).join("")}</div>
-  <div class="chips">${SPECS.map(s=>`<button class="chip ${S.spec===s?"on":""}" onclick="S.spec='${s}';render()"><i>🔬</i>${s}</button>`).join("")}</div>
-  ${list.length?`<div class="list">${list.map(h=>`<div class="item ${S.hospital===h.id?"sel":""}" onclick="openHos(${h.id})">
+  <div class="chips">${SPECS.map(s=>`<button class="chip ${S.spec===s?"on":""}" onclick="S.spec='${s}';render()"><i>🔬</i>${s}</button>`).join("")}
+    <button class="chip ${S.mnOnly?"on":""}" onclick="S.mnOnly=!S.mnOnly;render()"><i>🇲🇳</i>Монгол хэлтэй</button></div>
+  ${list.length?`<div class="list">${list.map(h=>`<div class="item ${S.hospital===h.id?"sel":""}" onclick="openHos('${h.id}')">
     <div class="ttl"><div class="ava ${h.t}">${h.ic}</div>
-      <div style="flex:1"><h4>${h.n}</h4><div class="meta">${h.cn}<br>${h.city} · ${h.grade} · ⭐ ${h.r}</div></div></div>
-    <div class="tags">${h.intl?'<span class="tag g">Олон улсын тасагтай</span>':""}<span class="tag b">${h.lang}</span>
-      <span class="tag a">Хүлээх: ${h.wait}</span><span class="tag">Үнэ: ${h.lvl}</span></div></div>`).join("")}</div>`
+      <div style="flex:1"><h4>${h.n}</h4><div class="meta">${h.cn} · ${h.district}<br>${h.city} · ${h.grade} · ⭐ ${h.r}</div></div></div>
+    <div class="tags">${h.intl?'<span class="tag g">Олон улсын тасагтай</span>':""}
+      <span class="tag b">${h.lang.join(" · ")}</span><span class="tag a">Хүлээх: ${h.wait}</span></div>
+    <div class="meta" style="margin-top:7px">★ ${h.hi.slice(0,2).join(" · ")}</div></div>`).join("")}</div>`
     :`<div class="empty"><span class="ic">🔍</span>Шүүлтэд тохирох эмнэлэг олдсонгүй</div>`}`;
 }
 function openHos(id){ S.viewHos=id; go("hospital"); }
 function scrHospital(){
-  const h=HOSPITALS.find(x=>x.id===S.viewHos);
+  const h=HOSPITALS.find(x=>x.id===S.viewHos)||HOSPITALS[0];
   return `<div class="thumb ${h.t}" style="height:120px;font-size:52px;margin:12px 0 12px;border-radius:20px">${h.ic}</div>
   <div style="font-size:18px;font-weight:700;line-height:1.3">${h.n}</div>
-  <div class="sub" style="margin:3px 0 0">${h.cn} · ${h.city} · ⭐ ${h.r}</div>
-  <div class="tags" style="margin-top:10px">${h.intl?'<span class="tag g">Олон улсын өвчтөн авдаг</span>':""}<span class="tag b">${h.lang}</span><span class="tag">${h.grade} зэрэглэл</span></div>
-  <div class="headrow"><h2>Тасаг, чиглэл</h2></div>
-  <div class="tags">${h.sp.concat(["Дүрс оношилгоо","Лаборатори","Сэргээн засах"]).map(s=>`<span class="tag">${s}</span>`).join("")}</div>
-  <div class="headrow"><h2>Урьдчилсан үнэлгээ</h2></div>
-  <div class="payrow"><div><b>Эмчилгээний багц</b><small>онош, эмчилгээний төрлөөс хамаарна</small></div><b>${h.est}</b></div>
-  <div class="payrow"><div><b>Хүлээх хугацаа</b><small>цаг товлохоос эхлэн</small></div><b>${h.wait}</b></div>
-  <div class="notice"><b>Тайлбар</b>Энэ бол урьдчилсан estimate. Эцсийн үнэ эмнэлгийн үзлэгийн дараа тодорхой болно.</div>
-  <button class="btn" onclick="pickHos(${h.id})">Энэ эмнэлгийг сонгох</button>`;
+  <div class="sub" style="margin:3px 0 0">${h.cn} · ${h.city}, ${h.district} · ⭐ ${h.r}</div>
+  <div class="tags" style="margin-top:10px">${h.intl?'<span class="tag g">Олон улсын өвчтөн авдаг</span>':""}
+    <span class="tag">${h.grade}</span>${h.lang.map(l=>`<span class="tag b">${l}</span>`).join("")}</div>
+  <div class="headrow"><h2>Онцлох чиглэл</h2></div>
+  <div class="list">${h.hi.map(x=>`<div class="item" style="cursor:default;padding:11px 13px"><div style="display:flex;gap:9px;align-items:center">
+    <span style="font-size:15px">★</span><b style="font-size:12.5px;font-weight:600">${x}</b></div></div>`).join("")}</div>
+  <div class="headrow"><h2>Тасаг</h2></div>
+  <div class="tags">${(h.sp[0]==="Бүгд"?["Бүх чиглэл"]:h.sp).concat(["Дүрс оношилгоо","Лаборатори"]).map(s=>`<span class="tag">${s}</span>`).join("")}</div>
+  <div class="headrow"><h2>Мэдээлэл</h2></div>
+  <div class="payrow"><div><b>Хаяг</b><small>${h.addr}</small></div></div>
+  <div class="payrow"><div><b>Хүлээх хугацаа</b><small>цаг товлохоос эхлэн</small></div><b style="font-size:12px">${h.wait}</b></div>
+  <div class="payrow"><div><b>Утас</b><small>олон улсын тасаг</small></div><b style="font-size:11.5px">${h.tel}</b></div>
+  ${h.mail?`<div class="payrow"><div><b>И-мэйл</b><small>${h.mail}</small></div></div>`:""}
+  <div class="notice"><b>Үнийн тайлбар</b>Эмчилгээний үнэ онош, эмчилгээний төрлөөс хамаарна. Урьдчилсан estimate-ыг эмнэлэг материалыг үзсэний дараа гаргана.</div>
+  <button class="btn" onclick="pickHos('${h.id}')">Энэ эмнэлгийг сонгох</button>`;
 }
 function pickHos(id){ S.hospital=id; const h=HOSPITALS.find(x=>x.id===id); S.city2=h.city; advance("hospital_selected"); toast("Эмнэлэг сонгогдлоо"); go("translators"); }
 
 /* ---------- Орчуулагч (matching) ---------- */
 function matchScore(t){
   let s=0;
-  if(S.hospital){const h=HOSPITALS.find(x=>x.id===S.hospital); if(t.city===h.city)s+=40; if(t.sp.some(x=>h.sp.includes(x)))s+=25;}
+  if(S.hospital){const h=HOSPITALS.find(x=>x.id===S.hospital);
+    if(h){ if(t.city===h.city)s+=40; if(h.sp.includes("Бүгд")||t.sp.some(x=>h.sp.includes(x)))s+=25; }}
   if(!t.busy.includes(S.date))s+=15;
   s+=t.r*4; s+=Math.min(t.yr,8);
   return Math.round(s);
