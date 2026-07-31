@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2e2320"/>
+      <stop offset="55%" stop-color="#241c19"/>
+      <stop offset="100%" stop-color="#3b2a26"/>
+    </linearGradient>
+    <linearGradient id="clay" x1="180" y1="180" x2="340" y2="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fbd3c4"/>
+      <stop offset="100%" stop-color="#e0937d"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <circle cx="130" cy="120" r="140" fill="#c9705a" opacity=".18"/>
+
+  <!-- Аюулгүй бүсэд багтаасан (төвийн 60%) -->
+  <g fill="url(#clay)">
+    <rect x="235" y="176" width="42" height="160" rx="20"/>
+    <rect x="176" y="235" width="160" height="42" rx="20"/>
+  </g>
+  <path d="M162 358c0-52 42-94 94-94s94 42 94 94"
+        fill="none" stroke="#f6ede9" stroke-width="17" stroke-linecap="round" opacity=".92"/>
+  <circle cx="162" cy="358" r="15" fill="#f6ede9"/>
+  <circle cx="350" cy="358" r="15" fill="#f6ede9"/>
+</svg>

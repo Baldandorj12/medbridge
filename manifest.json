@@ -1,0 +1,23 @@
+{
+  "name": "MedBridge — Монгол ⇄ Хятад эмнэлгийн платформ",
+  "short_name": "MedBridge",
+  "description": "Хятадын эмнэлэгт эмчлүүлэх: эмчийн онлайн зөвлөгөө, эмнэлэг сонголт, орчуулагч, цаг товлолт, төлбөр.",
+  "lang": "mn",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#efdbd6",
+  "theme_color": "#241c19",
+  "categories": ["medical", "health", "travel"],
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Миний хүсэлт", "short_name": "Хүсэлт", "url": "./?go=status" },
+    { "name": "Эмнэлэг хайх", "short_name": "Эмнэлэг", "url": "./?go=hospitals" },
+    { "name": "Чат", "short_name": "Чат", "url": "./?go=chat" }
+  ]
+}
