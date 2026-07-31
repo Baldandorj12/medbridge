@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MedBridge — Монгол ⇄ Хятад эмнэлгийн платформ</title>
+<style>
+:root{
+  --ink:#241c19; --ink2:#6b5b55; --ink3:#9a8a84;
+  --card:#fff; --line:#eadfdb; --brand:#241c19;
+  --ok:#1d9e75; --warn:#ba7517; --dan:#d84a3a; --info:#2f7dd1;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+  min-height:100vh;color:var(--ink);
+  background:linear-gradient(165deg,#e8cfc9 0%,#dfb8b0 45%,#c99e97 100%);
+  padding:22px 16px 60px;
+}
+.wrap{max-width:1180px;margin:0 auto}
+.brandbar{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.logo{font-size:19px;font-weight:700;letter-spacing:-.4px;color:#2b201c}
+.logo small{display:block;font-size:11px;font-weight:400;color:#7a635c;letter-spacing:0}
+.roles{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+.role{
+  border:none;border-radius:20px;padding:9px 16px;font-size:13px;font-weight:500;cursor:pointer;
+  background:rgba(255,255,255,.6);color:#4a3a34;transition:.18s;
+}
+.role.on{background:var(--brand);color:#fff}
+
+.stage{display:flex;justify-content:center}
+.view{display:none;width:100%}
+.view.on{display:block}
+.center{display:flex;justify-content:center}
+
+/* ================= Утас ================= */
+.phone{
+  width:352px;height:740px;border-radius:46px;position:relative;overflow:hidden;
+  background:linear-gradient(170deg,#f7ece9 0%,#f3e3df 30%,#efdbd6 100%);
+  box-shadow:0 30px 60px rgba(120,70,60,.35),0 0 0 10px rgba(255,255,255,.18);
+  display:flex;flex-direction:column;
+}
+.notch{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:96px;height:26px;border-radius:16px;background:#0d0d0d;z-index:5}
+.statusbar{display:flex;align-items:center;justify-content:space-between;padding:14px 26px 6px;font-size:13px;font-weight:600;flex-shrink:0}
+.statusbar .r{font-size:11px}
+
+.handzone{position:absolute;top:44px;left:0;right:0;height:150px;display:grid;place-items:start center;pointer-events:none;z-index:1;overflow:hidden}
+.hand{transform:translateY(-150px);opacity:0;filter:drop-shadow(0 14px 18px rgba(140,90,80,.25))}
+.hand.spring{transition:transform .55s cubic-bezier(.34,1.4,.5,1),opacity .35s}
+.pullwrap{flex:1;display:flex;flex-direction:column;min-height:0;position:relative;z-index:2;background:linear-gradient(170deg,#f7ece9 0%,#f3e3df 30%,#efdbd6 100%)}
+.pullwrap.spring{transition:transform .55s cubic-bezier(.34,1.3,.5,1)}
+
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 20px 4px;flex-shrink:0;min-height:44px}
+.iconbtn{width:34px;height:34px;border:none;border-radius:50%;background:transparent;display:grid;place-items:center;cursor:pointer;color:#3a2e2a;flex-shrink:0}
+.iconbtn:active{background:rgba(255,255,255,.55)}
+.loc{text-align:center;line-height:1.25;flex:1}
+.loc small{font-size:10px;color:#8a7a74}
+.loc b{font-size:14px;font-weight:600}
+.avatar{width:32px;height:32px;border-radius:50%;position:relative;background:linear-gradient(140deg,#7fa8d4,#4a6f9e);display:grid;place-items:center;font-size:15px;flex-shrink:0}
+.avatar::after{content:"";position:absolute;top:-1px;right:-1px;width:9px;height:9px;border-radius:50%;background:#e2453c;border:2px solid #f5e7e3}
+
+.scroll{flex:1;overflow-y:auto;padding:0 20px 96px;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+
+.h1{font-size:23px;font-weight:700;letter-spacing:-.5px;margin:12px 0 2px}
+.sub{font-size:12px;color:var(--ink3);margin-bottom:12px;line-height:1.5}
+.headrow{display:flex;align-items:baseline;justify-content:space-between;margin:16px 0 10px}
+.headrow h2{font-size:15px;font-weight:600}
+.headrow a{font-size:12px;color:var(--ink3);text-decoration:none;cursor:pointer}
+
+/* chips */
+.chips{display:flex;gap:8px;overflow-x:auto;margin:0 -20px;padding:2px 20px 6px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;display:flex;align-items:center;gap:6px;background:#fff;border:none;border-radius:22px;padding:7px 14px 7px 7px;font-size:12.5px;font-weight:500;color:#3a2e2a;cursor:pointer;box-shadow:0 3px 10px rgba(150,100,90,.12)}
+.chip i{font-style:normal;font-size:15px;width:23px;height:23px;border-radius:50%;display:grid;place-items:center;background:#f6ecea}
+.chip.on{background:var(--brand);color:#fff}
+.chip.on i{background:rgba(255,255,255,.16)}
+
+/* banner */
+.banner{margin-top:14px;border-radius:20px;padding:20px 18px;position:relative;overflow:hidden;background:linear-gradient(100deg,#14100f,#221a18 55%,#332624);box-shadow:0 10px 24px rgba(60,30,25,.3);cursor:pointer}
+.banner .glow{position:absolute;left:-30px;top:-30px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(255,138,110,.45),transparent 68%)}
+.banner .ico{position:absolute;left:18px;top:50%;transform:translateY(-50%);font-size:40px}
+.banner h3{color:#fff;font-size:17px;font-weight:600;text-align:right}
+.banner p{color:#b7a8a3;font-size:11px;text-align:right;margin-top:3px}
+
+/* cards */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+.card{background:var(--card);border-radius:18px;padding:11px;position:relative;box-shadow:0 6px 18px rgba(150,100,90,.13);cursor:pointer;transition:.18s}
+.card:active{transform:scale(.975)}
+.fav{position:absolute;top:10px;left:10px;width:25px;height:25px;border:none;border-radius:50%;background:#fff;display:grid;place-items:center;cursor:pointer;z-index:2;box-shadow:0 2px 6px rgba(0,0,0,.08);color:#c9b8b3;font-size:12px}
+.fav.on{color:#e2453c}
+.thumb{height:86px;border-radius:14px;margin:20px 0 9px;display:grid;place-items:center;font-size:36px}
+.t1{background:linear-gradient(150deg,#e7f0f8,#cfe0f0)}
+.t2{background:linear-gradient(150deg,#fdeae4,#f8cfc2)}
+.t3{background:linear-gradient(150deg,#e6f4ec,#c9e6d6)}
+.t4{background:linear-gradient(150deg,#f1ebfa,#ddd0f2)}
+.card h4{font-size:12.5px;font-weight:600;line-height:1.3}
+.card .meta{font-size:10.5px;color:var(--ink3);margin-top:2px;line-height:1.4}
+.row{display:flex;align-items:center;justify-content:space-between;margin-top:7px;gap:6px}
+.price{font-size:12.5px;font-weight:600}
+.rate{font-size:11px;color:var(--ink2);white-space:nowrap}
+
+/* list rows */
+.list{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+.item{background:#fff;border-radius:16px;padding:13px;box-shadow:0 5px 15px rgba(150,100,90,.11);cursor:pointer;transition:.18s}
+.item:active{transform:scale(.985)}
+.item.sel{outline:2px solid var(--ink);outline-offset:-2px}
+.item .ttl{display:flex;align-items:center;gap:10px}
+.ava{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:20px;flex-shrink:0}
+.item h4{font-size:13.5px;font-weight:600}
+.item .meta{font-size:11px;color:var(--ink3);margin-top:2px;line-height:1.45}
+.tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.tag{font-size:10px;padding:3px 8px;border-radius:10px;background:#f4ece9;color:#6b5b55}
+.tag.g{background:#e1f5ee;color:#0f6e56}
+.tag.b{background:#e6f1fb;color:#185fa5}
+.tag.a{background:#faeeda;color:#854f0b}
+
+/* forms */
+label.f{display:block;font-size:11.5px;color:var(--ink2);margin:12px 0 5px;font-weight:500}
+input.f,select.f,textarea.f{
+  width:100%;border:1px solid var(--line);background:#fff;border-radius:13px;padding:11px 13px;
+  font-size:13px;font-family:inherit;color:var(--ink);outline:none;transition:.15s;
+}
+input.f:focus,select.f:focus,textarea.f:focus{border-color:#b99b93;box-shadow:0 0 0 3px rgba(200,150,140,.16)}
+textarea.f{min-height:78px;resize:vertical;line-height:1.5}
+.btn{
+  width:100%;border:none;border-radius:15px;padding:14px;font-size:14px;font-weight:600;
+  background:var(--brand);color:#fff;cursor:pointer;margin-top:16px;font-family:inherit;transition:.15s;
+}
+.btn:active{transform:scale(.985)}
+.btn.ghost{background:#fff;color:var(--ink);box-shadow:0 4px 12px rgba(150,100,90,.12)}
+.btn.sm{padding:10px;font-size:12.5px;margin-top:10px;border-radius:12px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btnrow{display:flex;gap:8px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.seg button{border:1px solid var(--line);background:#fff;border-radius:11px;padding:8px 12px;font-size:12px;cursor:pointer;font-family:inherit;color:var(--ink2)}
+.seg button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+
+/* status pipeline */
+.pipe{display:flex;flex-direction:column;gap:0;margin-top:8px}
+.step{display:flex;gap:11px;align-items:flex-start}
+.step .dotcol{display:flex;flex-direction:column;align-items:center;width:18px;flex-shrink:0}
+.step .d{width:11px;height:11px;border-radius:50%;background:#ded1cd;margin-top:4px}
+.step .ln{width:2px;flex:1;min-height:22px;background:#ded1cd}
+.step.done .d{background:var(--ok)}
+.step.done .ln{background:var(--ok)}
+.step.now .d{background:var(--ink);box-shadow:0 0 0 4px rgba(36,28,25,.14)}
+.step .txt{padding-bottom:14px}
+.step .txt b{font-size:12.5px;font-weight:600;display:block}
+.step .txt small{font-size:10.5px;color:var(--ink3)}
+.step:not(.done):not(.now) .txt b{color:#b3a09a;font-weight:500}
+
+/* pay */
+.payrow{display:flex;align-items:center;justify-content:space-between;background:#fff;border-radius:14px;padding:12px 13px;box-shadow:0 4px 12px rgba(150,100,90,.1);margin-bottom:9px}
+.payrow b{font-size:12.5px;font-weight:600;display:block}
+.payrow small{font-size:10.5px;color:var(--ink3)}
+.paybtn{border:none;border-radius:10px;padding:7px 12px;font-size:11.5px;font-weight:600;background:var(--brand);color:#fff;cursor:pointer;font-family:inherit}
+.paid{font-size:11.5px;color:var(--ok);font-weight:600}
+.total{display:flex;justify-content:space-between;padding:14px 4px 0;font-size:14px;font-weight:700;border-top:1px solid var(--line);margin-top:6px}
+
+/* chat */
+.msgs{display:flex;flex-direction:column;gap:9px;padding-top:8px}
+.msg{max-width:78%;padding:10px 13px;border-radius:16px;font-size:12.5px;line-height:1.5}
+.msg.them{background:#fff;align-self:flex-start;border-bottom-left-radius:5px;box-shadow:0 3px 10px rgba(150,100,90,.1)}
+.msg.me{background:var(--brand);color:#fff;align-self:flex-end;border-bottom-right-radius:5px}
+.msg .who{font-size:10px;opacity:.6;margin-bottom:3px}
+.composer{display:flex;gap:8px;margin-top:12px}
+.composer input{flex:1}
+
+/* upload */
+.drop{border:1.5px dashed #d5c1bb;border-radius:16px;padding:22px;text-align:center;background:rgba(255,255,255,.55);cursor:pointer;margin-top:6px}
+.drop .ic{font-size:26px}
+.drop b{display:block;font-size:12.5px;margin-top:6px}
+.drop small{font-size:10.5px;color:var(--ink3)}
+.file{display:flex;align-items:center;gap:10px;background:#fff;border-radius:13px;padding:10px 12px;margin-top:8px;box-shadow:0 4px 12px rgba(150,100,90,.1)}
+.file .ic{font-size:19px}
+.file b{font-size:12px;font-weight:600;display:block}
+.file small{font-size:10px;color:var(--ink3)}
+.file .x{margin-left:auto;border:none;background:none;cursor:pointer;color:#c0aca7;font-size:15px}
+
+.notice{background:#faeeda;border-radius:13px;padding:11px 13px;font-size:11px;color:#854f0b;line-height:1.55;margin-top:14px}
+.notice b{display:block;margin-bottom:2px}
+.empty{text-align:center;padding:36px 10px;color:var(--ink3);font-size:12.5px}
+.empty .ic{font-size:32px;display:block;margin-bottom:8px;opacity:.6}
+
+/* tabbar */
+.tabbar{position:absolute;bottom:0;left:0;right:0;height:74px;z-index:3;
+  background:linear-gradient(to top,rgba(247,236,233,.98) 60%,rgba(247,236,233,0));
+  display:flex;align-items:center;justify-content:space-around;padding:0 20px 14px}
+.tab{background:none;border:none;cursor:pointer;color:#b3a09a;display:grid;place-items:center;gap:3px;font-size:9px;font-family:inherit}
+.tab.on{color:var(--ink)}
+.tab .dot{width:4px;height:4px;border-radius:50%;background:var(--ink);opacity:0}
+.tab.on .dot{opacity:1}
+
+/* ================= Панель (эмч/орчуулагч/админ) ================= */
+.panel{background:rgba(255,255,255,.72);backdrop-filter:blur(8px);border-radius:24px;padding:22px;box-shadow:0 24px 50px rgba(120,70,60,.24)}
+.panel h2{font-size:19px;font-weight:700;letter-spacing:-.3px}
+.panel .lead{font-size:12.5px;color:var(--ink2);margin-top:3px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:18px 0}
+.stat{background:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 5px 14px rgba(150,100,90,.1)}
+.stat small{font-size:11px;color:var(--ink3)}
+.stat b{display:block;font-size:22px;font-weight:600;margin-top:4px;letter-spacing:-.5px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.box{background:#fff;border-radius:18px;padding:16px;box-shadow:0 6px 18px rgba(150,100,90,.11)}
+.box h3{font-size:14px;font-weight:600;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;font-weight:500;color:var(--ink3);font-size:11px;padding:6px 8px 6px 0;border-bottom:1px solid var(--line)}
+td{padding:9px 8px 9px 0;border-bottom:1px solid #f4eeec;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+.pill{font-size:10.5px;padding:3px 9px;border-radius:11px;background:#f4ece9;color:#6b5b55;white-space:nowrap}
+.pill.g{background:#e1f5ee;color:#0f6e56}
+.pill.a{background:#faeeda;color:#854f0b}
+.pill.r{background:#fcebeb;color:#a32d2d}
+.pill.b{background:#e6f1fb;color:#185fa5}
+.mini{border:none;border-radius:9px;padding:6px 11px;font-size:11.5px;font-weight:500;cursor:pointer;font-family:inherit;background:var(--brand);color:#fff}
+.mini.o{background:#f4ece9;color:var(--ink2)}
+.mini.gr{background:#e1f5ee;color:#0f6e56}
+.mini.rd{background:#fcebeb;color:#a32d2d}
+.days{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.day{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 10px;font-size:11.5px;cursor:pointer;font-family:inherit;color:var(--ink2)}
+.day.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:#241c19;color:#fff;padding:12px 20px;border-radius:14px;font-size:13px;opacity:0;pointer-events:none;transition:.28s;z-index:99}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="brandbar">
+    <div class="logo">MedBridge<small>Монгол ⇄ Хятад эмнэлгийн платформ</small></div>
+    <div class="roles">
+      <button class="role on" data-view="patient">Өвчтөн</button>
+      <button class="role" data-view="doctor">Эмч</button>
+      <button class="role" data-view="translator">Орчуулагч</button>
+      <button class="role" data-view="admin">Админ</button>
+    </div>
+  </div>
+
+  <div class="stage">
+
+    <!-- ============ ӨВЧТӨН ============ -->
+    <div class="view on center" id="v-patient">
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="statusbar"><span>9:41</span><span class="r">▮▮▮ ᯤ 🔋</span></div>
+
+        <div class="handzone">
+          <svg class="hand" width="112" height="150" viewBox="0 0 112 150" fill="none">
+            <defs>
+              <linearGradient id="skin" x1="20" y1="0" x2="95" y2="140" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#fbd3c4"/><stop offset="55%" stop-color="#f3b8a4"/><stop offset="100%" stop-color="#e0937d"/>
+              </linearGradient>
+              <linearGradient id="skin2" x1="30" y1="90" x2="80" y2="145" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#f6c3b1"/><stop offset="100%" stop-color="#dd8c76"/>
+              </linearGradient>
+            </defs>
+            <rect x="38" y="-10" width="36" height="70" rx="17" fill="url(#skin)"/>
+            <rect x="20" y="38" width="72" height="66" rx="30" fill="url(#skin)"/>
+            <ellipse cx="19" cy="80" rx="13" ry="18" transform="rotate(-18 19 80)" fill="url(#skin2)"/>
+            <rect x="27" y="92" width="16" height="36" rx="8" fill="url(#skin2)"/>
+            <rect x="45" y="94" width="16" height="42" rx="8" fill="url(#skin2)"/>
+            <rect x="63" y="92" width="16" height="38" rx="8" fill="url(#skin2)"/>
+            <rect x="79" y="86" width="15" height="30" rx="7.5" fill="url(#skin2)"/>
+            <ellipse cx="46" cy="58" rx="18" ry="12" fill="#fff" opacity=".2"/>
+          </svg>
+        </div>
+
+        <div class="pullwrap">
+          <div class="top" id="pTop"></div>
+          <div class="scroll" id="pScroll"></div>
+        </div>
+
+        <div class="tabbar" id="pTabs"></div>
+      </div>
+    </div>
+
+    <!-- ============ ЭМЧ ============ -->
+    <div class="view" id="v-doctor"><div class="panel" id="doctorPanel"></div></div>
+    <!-- ============ ОРЧУУЛАГЧ ============ -->
+    <div class="view" id="v-translator"><div class="panel" id="translatorPanel"></div></div>
+    <!-- ============ АДМИН ============ -->
+    <div class="view" id="v-admin"><div class="panel" id="adminPanel"></div></div>
+
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ==================================================================
+   ӨГӨГДӨЛ
+================================================================== */
+const DOCTORS=[
+ {id:1,n:"Д. Батбаяр",sp:"Хавдар судлал",yr:12,r:4.9,p:50000,ic:"👨‍⚕️",t:"t1",lic:"MN-ONC-2214",lang:"Монгол · Хятад",bio:"ХСҮТ-д 12 жил. Бээжингийн 301 эмнэлэгт мэргэшсэн."},
+ {id:2,n:"С. Оюунаа",sp:"Зүрх судас",yr:9,r:4.8,p:50000,ic:"👩‍⚕️",t:"t2",lic:"MN-CAR-3391",lang:"Монгол · Англи",bio:"ШУТИС-Fuwai хамтарсан хөтөлбөрийн эмч."},
+ {id:3,n:"Б. Тэмүүлэн",sp:"Мэдрэл судлал",yr:7,r:4.7,p:45000,ic:"🧑‍⚕️",t:"t3",lic:"MN-NEU-1180",lang:"Монгол · Хятад",bio:"Тархины судасны эмгэгийн чиглэлээр."},
+ {id:4,n:"Э. Наранцэцэг",sp:"Хүүхдийн эмч",yr:11,r:5.0,p:40000,ic:"👩‍⚕️",t:"t4",lic:"MN-PED-2076",lang:"Монгол · Хятад · Англи",bio:"Хүүхдийн зүрхний төрөлхийн гажгийн зөвлөгөө."}
+];
+const HOSPITALS=[
+ {id:1,n:"Бээжингийн хавдар судлалын эмнэлэг",cn:"北京肿瘤医院",city:"Бээжин",sp:["Хавдар"],grade:"3甲",intl:true,lang:"MN · EN · RU",lvl:"Дунд",wait:"7 хоног",r:4.8,ic:"🏥",t:"t2",est:"18–45 сая ₮"},
+ {id:2,n:"Фувай зүрхний төв",cn:"阜外医院",city:"Бээжин",sp:["Зүрх"],grade:"3甲",intl:true,lang:"EN · RU",lvl:"Өндөр",wait:"10 хоног",r:4.9,ic:"🫀",t:"t1",est:"25–60 сая ₮"},
+ {id:3,n:"Шанхай Руйжин эмнэлэг",cn:"上海瑞金医院",city:"Шанхай",sp:["Дотор","Мэдрэл"],grade:"3甲",intl:true,lang:"EN",lvl:"Дунд",wait:"5 хоног",r:4.7,ic:"🏨",t:"t3",est:"12–30 сая ₮"},
+ {id:4,n:"Гуанжоу Сун Ятсен I эмнэлэг",cn:"中山大学附属第一医院",city:"Гуанжоу",sp:["Ортопед","Шилжүүлэн суулгах"],grade:"3甲",intl:true,lang:"EN",lvl:"Дунд",wait:"14 хоног",r:4.6,ic:"🦴",t:"t4",est:"20–50 сая ₮"}
+];
+const TRANSLATORS=[
+ {id:1,n:"Ц. Ганзориг",city:"Бээжин",hsk:"HSK 6",yr:6,h:40000,d:300000,r:4.9,g:"Эрэгтэй",ic:"🧑‍💼",t:"t1",sp:["Хавдар","Зүрх"],ver:true,busy:[]},
+ {id:2,n:"Н. Сарантуяа",city:"Бээжин",hsk:"HSK 6",yr:4,h:35000,d:260000,r:4.8,g:"Эмэгтэй",ic:"👩‍💼",t:"t2",sp:["Эмэгтэйчүүд","Хүүхэд","Хавдар"],ver:true,busy:["2026-08-15"]},
+ {id:3,n:"Б. Мөнхзул",city:"Шанхай",hsk:"HSK 5",yr:3,h:30000,d:220000,r:4.6,g:"Эмэгтэй",ic:"👩‍💼",t:"t3",sp:["Дотор"],ver:true,busy:[]},
+ {id:4,n:"Д. Энхбаяр",city:"Гуанжоу",hsk:"HSK 6",yr:8,h:45000,d:330000,r:5.0,g:"Эрэгтэй",ic:"🧑‍💼",t:"t4",sp:["Ортопед","Шилжүүлэн суулгах"],ver:true,busy:[]}
+];
+const FLOW=[
+ ["draft","Ноорог","Бүртгэл үүссэн"],
+ ["consultation_requested","Зөвлөгөө хүссэн","Эмчид хүсэлт илгээгдсэн"],
+ ["doctor_reviewing","Эмч хянаж байна","Материалыг судалж байна"],
+ ["recommendation_ready","Дүгнэлт бэлэн","Эмнэлгийн санал гарсан"],
+ ["hospital_selected","Эмнэлэг сонгосон",""],
+ ["translator_selected","Орчуулагч сонгосон",""],
+ ["payment_pending","Төлбөр хүлээгдэж буй",""],
+ ["confirmed","Баталгаажсан","Эмнэлэг цаг баталсан"],
+ ["in_service","Үйлчилгээ явагдаж буй",""],
+ ["completed","Дууссан","Follow-up боломжтой"]
+];
+const CITIES=["Бүгд","Бээжин","Шанхай","Гуанжоу"];
+const SPECS=["Бүгд","Хавдар","Зүрх","Мэдрэл","Ортопед","Дотор","Шилжүүлэн суулгах"];
+
+/* ==================================================================
+   ТӨЛӨВ
+================================================================== */
+const S={
+  view:"patient", tab:"home", screen:"home", stack:[],
+  registered:true, name:"Б. Золжаргал", city:"Улаанбаатар",
+  intake:null,
+  files:[{n:"CT_zurag_2026-07.pdf",s:"2.4 MB",c:"Дүрс оношилгоо"},{n:"tsusnii_shinjilgee.jpg",s:"860 KB",c:"Лаборатори"}],
+  doctor:null, hospital:null, translator:null, date:"2026-08-15", city2:"Бээжин", spec:"Хавдар",
+  viewDoc:1, viewHos:1, viewTr:1,
+  status:"draft",
+  payments:[
+    {k:"consult",n:"Эмчийн онлайн зөвлөгөө",a:50000,paid:false},
+    {k:"broker",n:"Эмнэлэг зуучлалын үйлчилгээ",a:150000,paid:false},
+    {k:"trans",n:"Орчуулагчийн урьдчилгаа (1 өдөр)",a:300000,paid:false},
+    {k:"hosp",n:"Эмнэлгийн урьдчилгаа",a:2000000,paid:false},
+    {k:"follow",n:"Follow-up зөвлөгөө",a:30000,paid:false}
+  ],
+  msgs:[
+    {me:false,who:"Д. Батбаяр (эмч)",t:"Сайн байна уу. CT зургийг чинь хүлээн авлаа, харж байна."},
+    {me:true,who:"",t:"Баярлалаа. Хэзээ хариу өгөх вэ?"},
+    {me:false,who:"Д. Батбаяр (эмч)",t:"24 цагийн дотор урьдчилсан дүгнэлт, эмнэлгийн санал илгээнэ."}
+  ],
+  fav:{}, rating:0,
+  // эмч/орчуулагч/админ талын жишээ өгөгдөл
+  requests:[
+    {id:"REQ-1042",p:"Б. Золжаргал",age:47,sym:"Ходоодны бүсэд удаан хугацааны өвдөлт, 6 кг жин алдалт",files:2,st:"doctor_reviewing",note:"",rec:""},
+    {id:"REQ-1041",p:"Г. Түвшинбаяр",age:58,sym:"Зүрхний хэм алдалт, амьсгаадалт",files:3,st:"consultation_requested",note:"",rec:""},
+    {id:"REQ-1039",p:"Ж. Алтанцэцэг",age:34,sym:"Бамбайн зангилаа, шинжилгээний хариу",files:1,st:"recommendation_ready",note:"Бамбайн нарийн зүү биопси шаардлагатай",rec:"Шанхай Руйжин — Дотор шүүрлийн тасаг"}
+  ],
+  orders:[
+    {id:"ORD-551",p:"Б. Золжаргал",city:"Бээжин",h:"Бээжингийн хавдар судлалын эмнэлэг",d:"2026-08-15",days:2,st:"pending"},
+    {id:"ORD-548",p:"Г. Түвшинбаяр",city:"Бээжин",h:"Фувай зүрхний төв",d:"2026-08-22",days:3,st:"accepted"}
+  ],
+  avail:{"2026-08-14":true,"2026-08-15":true,"2026-08-16":false,"2026-08-17":true,"2026-08-18":true},
+  verify:[
+    {t:"Эмч",n:"Ч. Ариунболд",doc:"Лиценз MN-SUR-4412",st:"pending"},
+    {t:"Орчуулагч",n:"О. Хулан",doc:"HSK6 + 2 жил",st:"pending"},
+    {t:"Эмнэлэг",n:"Тяньжин №1 төв эмнэлэг",doc:"Хамтын ажиллагааны гэрээ",st:"pending"},
+    {t:"Эмч",n:"Д. Батбаяр",doc:"Лиценз MN-ONC-2214",st:"ok"}
+  ]
+};
+const M=n=>n.toLocaleString("mn-MN")+"₮";
+const stIdx=k=>FLOW.findIndex(f=>f[0]===k);
+const stName=k=>{const f=FLOW.find(x=>x[0]===k);return f?f[1]:k};
+function advance(k){ if(stIdx(k)>stIdx(S.status)) S.status=k; }
+function toast(t){const el=document.getElementById("toast");el.textContent=t;el.classList.add("on");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("on"),1900)}
+
+/* ==================================================================
+   НАВИГАЦИ
+================================================================== */
+function go(scr,push=true){ if(push&&scr!==S.screen) S.stack.push(S.screen); S.screen=scr; render(); document.getElementById("pScroll").scrollTop=0; }
+function back(){ S.screen=S.stack.pop()||"home"; render(); }
+
+const TABS=[
+ ["home","Нүүр",'<path d="M3 10l9-7 9 7v10a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>'],
+ ["status","Хүсэлт",'<rect x="3" y="4.5" width="18" height="17" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 10h18"/>'],
+ ["chat","Чат",'<path d="M21 12a8 8 0 01-11.6 7.1L3 21l1.9-6.4A8 8 0 1121 12z"/>'],
+ ["profile","Профайл",'<circle cx="12" cy="8" r="4"/><path d="M4.5 21c0-4.1 3.4-6.5 7.5-6.5s7.5 2.4 7.5 6.5"/>']
+];
+const TABSCREENS={home:"home",status:"status",chat:"chat",profile:"profile"};
+
+/* ==================================================================
+   ДЭЛГЭЦҮҮД
+================================================================== */
+const SEARCH_SVG='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
+const BACK_SVG='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+
+function header(){
+  const t=document.getElementById("pTop");
+  if(S.screen==="home"){
+    t.innerHTML=`<button class="iconbtn" onclick="go('hospitals')">${SEARCH_SVG}</button>
+      <div class="loc"><small>байршил</small><br><b>${S.city}</b></div>
+      <div class="avatar" onclick="setTab('profile')">🧑</div>`;
+  }else{
+    const titles={intake:"Өвчний асуулга",docs:"Бичиг баримт",doctors:"Эмч сонгох",doctor:"Эмчийн профайл",
+      hospitals:"Хятад эмнэлэг",hospital:"Эмнэлгийн мэдээлэл",translators:"Орчуулагч сонгох",translator:"Орчуулагчийн профайл",
+      booking:"Цаг товлох",payment:"Төлбөр",chat:"Зөвлөгөө · Чат",status:"Миний хүсэлт",profile:"Профайл",review:"Үнэлгээ өгөх"};
+    t.innerHTML=`<button class="iconbtn" onclick="back()">${BACK_SVG}</button>
+      <div class="loc"><b>${titles[S.screen]||""}</b></div><div style="width:34px"></div>`;
+  }
+}
+function tabs(){
+  document.getElementById("pTabs").innerHTML=TABS.map(([k,l,p])=>
+    `<button class="tab ${S.tab===k?"on":""}" onclick="setTab('${k}')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>
+      ${l}<div class="dot"></div></button>`).join("");
+}
+function setTab(k){ S.tab=k; S.stack=[]; S.screen=TABSCREENS[k]; render(); document.getElementById("pScroll").scrollTop=0; }
+
+/* ---------- Нүүр ---------- */
+function scrHome(){
+  const i=stIdx(S.status);
+  const progress = i>0 ? `
+    <div class="banner" onclick="setTab('status')" style="background:linear-gradient(100deg,#0f3d33,#12564a 60%,#1d7a63)">
+      <div class="glow"></div><div class="ico">📋</div>
+      <h3>${stName(S.status)}</h3><p>${i+1}/${FLOW.length} алхам · дэлгэрэнгүй…</p>
+    </div>`:`
+    <div class="banner" onclick="go('intake')">
+      <div class="glow"></div><div class="ico">🩺</div>
+      <h3>Эхний зөвлөгөө 50% хямдрал</h3><p>өвчний асуулгаа бөглөж эхлээрэй…</p>
+    </div>`;
+  return `
+   <div class="h1">Сайн байна уу, ${S.name.split(" ")[1]||S.name}</div>
+   <div class="sub">Монголоос Хятадын эмнэлэгт эмчлүүлэх бүх алхмыг нэг апп дээр.</div>
+   <div class="chips">
+     ${[["🩺","Зөвлөгөө","doctors"],["🏥","Эмнэлэг","hospitals"],["🗣️","Орчуулагч","translators"],["📄","Баримт","docs"],["📅","Цаг","booking"]]
+       .map(([ic,l,s])=>`<button class="chip" onclick="go('${s}')"><i>${ic}</i>${l}</button>`).join("")}
+   </div>
+   ${progress}
+   <div class="headrow"><h2>Онлайн зөвлөгөө</h2><a onclick="go('doctors')">бүгдийг үзэх</a></div>
+   <div class="grid">${DOCTORS.slice(0,2).map(cardDoc).join("")}</div>
+   <div class="headrow"><h2>Онцлох эмнэлэг</h2><a onclick="go('hospitals')">бүгдийг үзэх</a></div>
+   <div class="grid">${HOSPITALS.slice(0,2).map(cardHos).join("")}</div>
+   <div class="notice"><b>Анхаар</b>Онлайн зөвлөгөө нь эцсийн онош биш. Яаралтай тусламж шаардлагатай бол 103 дугаарт залгана уу.</div>
+  `;
+}
+const heart=(k,id)=>`<button class="fav ${S.fav[k+id]?"on":""}" onclick="event.stopPropagation();S.fav['${k+id}']=!S.fav['${k+id}'];render()">♥</button>`;
+const cardDoc=d=>`<div class="card" onclick="openDoc(${d.id})">${heart("d",d.id)}
+  <div class="thumb ${d.t}">${d.ic}</div><h4>${d.n}</h4><div class="meta">${d.sp} · ${d.yr} жил</div>
+  <div class="row"><span class="price">${M(d.p)}</span><span class="rate">⭐ ${d.r}</span></div></div>`;
+const cardHos=h=>`<div class="card" onclick="openHos(${h.id})">${heart("h",h.id)}
+  <div class="thumb ${h.t}">${h.ic}</div><h4>${h.n}</h4><div class="meta">${h.city} · ${h.grade}</div>
+  <div class="row"><span class="price">${h.wait}</span><span class="rate">⭐ ${h.r}</span></div></div>`;
+
+/* ---------- Асуулга ---------- */
+function scrIntake(){
+  const v=S.intake||{};
+  return `<div class="sub" style="margin-top:10px">Эмч танд зөв зөвлөгөө өгөхийн тулд эдгээрийг бөглөнө үү.</div>
+  <label class="f">Овог нэр</label><input class="f" id="i_n" value="${v.n||S.name}">
+  <label class="f">Нас / Хүйс</label>
+  <div class="btnrow"><input class="f" id="i_a" value="${v.a||"47"}" style="flex:1">
+    <select class="f" id="i_g" style="flex:1"><option ${v.g==="Эрэгтэй"?"selected":""}>Эрэгтэй</option><option ${v.g!=="Эрэгтэй"?"selected":""}>Эмэгтэй</option></select></div>
+  <label class="f">Гол зовиур</label><textarea class="f" id="i_s">${v.s||""}</textarea>
+  <label class="f">Хэдэн сарын өмнөөс эхэлсэн бэ?</label><input class="f" id="i_d" value="${v.d||""}" placeholder="жишээ: 6 сар">
+  <label class="f">Урьд өмнө тавигдсан онош</label><input class="f" id="i_dx" value="${v.dx||""}" placeholder="байхгүй бол хоосон">
+  <label class="f">Одоо хэрэглэж буй эм</label><input class="f" id="i_m" value="${v.m||""}">
+  <label class="f">Харилцах хэл</label>
+  <div class="seg" id="i_lang">${["Монгол","Хятад","Англи"].map(l=>`<button class="${(v.lang||"Монгол")===l?"on":""}" onclick="pickSeg(this)">${l}</button>`).join("")}</div>
+  <button class="btn" onclick="saveIntake()">Хадгалаад үргэлжлүүлэх</button>`;
+}
+function pickSeg(b){[...b.parentNode.children].forEach(x=>x.classList.remove("on"));b.classList.add("on")}
+function saveIntake(){
+  const g=id=>document.getElementById(id).value;
+  S.intake={n:g("i_n"),a:g("i_a"),g:g("i_g"),s:g("i_s"),d:g("i_d"),dx:g("i_dx"),m:g("i_m"),
+            lang:document.querySelector("#i_lang .on").textContent};
+  toast("Асуулга хадгалагдлаа"); go("docs");
+}
+
+/* ---------- Баримт ---------- */
+function scrDocs(){
+  return `<div class="sub" style="margin-top:10px">Шинжилгээ, дүрс оношилгоо, эмнэлгийн хуудсаа оруулна уу. Файл шифрлэгдэж хадгалагдана.</div>
+  <div class="drop" onclick="addFile()"><div class="ic">📤</div><b>Файл оруулах</b><small>PDF · JPG · PNG · DICOM · 20MB хүртэл</small></div>
+  ${S.files.map((f,i)=>`<div class="file"><div class="ic">${f.n.endsWith(".pdf")?"📄":"🖼️"}</div>
+    <div><b>${f.n}</b><small>${f.s} · ${f.c}</small></div>
+    <button class="x" onclick="S.files.splice(${i},1);render()">✕</button></div>`).join("")}
+  <div class="notice"><b>Нууцлал</b>Таны файлыг зөвхөн сонгосон эмч, эмнэлэг, орчуулагч харна. Хүсвэл хэдийд ч устгах боломжтой.</div>
+  <button class="btn" onclick="go('doctors')">Эмч сонгох</button>`;
+}
+function addFile(){ const n=prompt("Файлын нэр:","shinjilgee.pdf"); if(n){S.files.push({n,s:"1.2 MB",c:"Бусад"});toast("Файл нэмэгдлээ");render();} }
+
+/* ---------- Эмч ---------- */
+function scrDoctors(){
+  return `<div class="sub" style="margin-top:10px">Монголын мэргэшсэн эмч нар онлайнаар зөвлөгөө өгч, тохирох Хятад эмнэлгийг санал болгоно.</div>
+  <div class="chips">${SPECS.slice(0,5).map(s=>`<button class="chip ${S.spec===s?"on":""}" onclick="S.spec='${s}';render()"><i>🩺</i>${s}</button>`).join("")}</div>
+  <div class="list">${DOCTORS.map(d=>`<div class="item ${S.doctor===d.id?"sel":""}" onclick="openDoc(${d.id})">
+    <div class="ttl"><div class="ava ${d.t}">${d.ic}</div>
+      <div style="flex:1"><h4>${d.n}</h4><div class="meta">${d.sp} · ${d.yr} жилийн туршлага · ⭐ ${d.r}</div></div>
+      <b style="font-size:12.5px">${M(d.p)}</b></div>
+    <div class="tags"><span class="tag g">✓ Лиценз баталгаажсан</span><span class="tag">${d.lang}</span></div></div>`).join("")}</div>`;
+}
+function openDoc(id){ S.viewDoc=id; go("doctor"); }
+function scrDoctor(){
+  const d=DOCTORS.find(x=>x.id===S.viewDoc);
+  return `<div style="text-align:center;padding:18px 0 6px">
+    <div class="ava ${d.t}" style="width:78px;height:78px;border-radius:26px;font-size:38px;margin:0 auto">${d.ic}</div>
+    <div style="font-size:19px;font-weight:700;margin-top:10px">${d.n}</div>
+    <div class="sub" style="margin:2px 0 0">${d.sp} · ⭐ ${d.r} · ${d.yr} жил</div></div>
+  <div class="tags" style="justify-content:center"><span class="tag g">✓ Лиценз ${d.lic}</span><span class="tag b">${d.lang}</span></div>
+  <div class="item" style="margin-top:14px;cursor:default"><div class="meta" style="font-size:12px;color:var(--ink2)">${d.bio}</div></div>
+  <div class="headrow"><h2>Боломжит цаг</h2></div>
+  <div class="seg">${["Өнөөдөр 16:00","Маргааш 10:00","Маргааш 14:30","08-03 11:00"].map((t,i)=>`<button class="${i===0?"on":""}" onclick="pickSeg(this)">${t}</button>`).join("")}</div>
+  <div class="payrow" style="margin-top:16px"><div><b>Зөвлөгөөний хураамж</b><small>30 минут · видео эсвэл чат</small></div><b>${M(d.p)}</b></div>
+  <button class="btn" onclick="requestConsult(${d.id})">Зөвлөгөө захиалах</button>
+  <button class="btn ghost" onclick="go('chat')">Эхлээд асуулт бичих</button>`;
+}
+function requestConsult(id){
+  S.doctor=id; advance("consultation_requested");
+  S.requests[0].st="consultation_requested";
+  toast("Хүсэлт эмчид илгээгдлээ"); setTab("status");
+}
+
+/* ---------- Эмнэлэг ---------- */
+function scrHospitals(){
+  const list=HOSPITALS.filter(h=>(S.city2==="Бүгд"||h.city===S.city2)&&(S.spec==="Бүгд"||h.sp.includes(S.spec)));
+  return `<div class="sub" style="margin-top:10px">Олон улсын өвчтөн хүлээн авдаг, гэрээт эмнэлгүүд.</div>
+  <div class="chips">${CITIES.map(c=>`<button class="chip ${S.city2===c?"on":""}" onclick="S.city2='${c}';render()"><i>📍</i>${c}</button>`).join("")}</div>
+  <div class="chips">${SPECS.map(s=>`<button class="chip ${S.spec===s?"on":""}" onclick="S.spec='${s}';render()"><i>🔬</i>${s}</button>`).join("")}</div>
+  ${list.length?`<div class="list">${list.map(h=>`<div class="item ${S.hospital===h.id?"sel":""}" onclick="openHos(${h.id})">
+    <div class="ttl"><div class="ava ${h.t}">${h.ic}</div>
+      <div style="flex:1"><h4>${h.n}</h4><div class="meta">${h.cn}<br>${h.city} · ${h.grade} · ⭐ ${h.r}</div></div></div>
+    <div class="tags">${h.intl?'<span class="tag g">Олон улсын тасагтай</span>':""}<span class="tag b">${h.lang}</span>
+      <span class="tag a">Хүлээх: ${h.wait}</span><span class="tag">Үнэ: ${h.lvl}</span></div></div>`).join("")}</div>`
+    :`<div class="empty"><span class="ic">🔍</span>Шүүлтэд тохирох эмнэлэг олдсонгүй</div>`}`;
+}
+function openHos(id){ S.viewHos=id; go("hospital"); }
+function scrHospital(){
+  const h=HOSPITALS.find(x=>x.id===S.viewHos);
+  return `<div class="thumb ${h.t}" style="height:120px;font-size:52px;margin:12px 0 12px;border-radius:20px">${h.ic}</div>
+  <div style="font-size:18px;font-weight:700;line-height:1.3">${h.n}</div>
+  <div class="sub" style="margin:3px 0 0">${h.cn} · ${h.city} · ⭐ ${h.r}</div>
+  <div class="tags" style="margin-top:10px">${h.intl?'<span class="tag g">Олон улсын өвчтөн авдаг</span>':""}<span class="tag b">${h.lang}</span><span class="tag">${h.grade} зэрэглэл</span></div>
+  <div class="headrow"><h2>Тасаг, чиглэл</h2></div>
+  <div class="tags">${h.sp.concat(["Дүрс оношилгоо","Лаборатори","Сэргээн засах"]).map(s=>`<span class="tag">${s}</span>`).join("")}</div>
+  <div class="headrow"><h2>Урьдчилсан үнэлгээ</h2></div>
+  <div class="payrow"><div><b>Эмчилгээний багц</b><small>онош, эмчилгээний төрлөөс хамаарна</small></div><b>${h.est}</b></div>
+  <div class="payrow"><div><b>Хүлээх хугацаа</b><small>цаг товлохоос эхлэн</small></div><b>${h.wait}</b></div>
+  <div class="notice"><b>Тайлбар</b>Энэ бол урьдчилсан estimate. Эцсийн үнэ эмнэлгийн үзлэгийн дараа тодорхой болно.</div>
+  <button class="btn" onclick="pickHos(${h.id})">Энэ эмнэлгийг сонгох</button>`;
+}
+function pickHos(id){ S.hospital=id; const h=HOSPITALS.find(x=>x.id===id); S.city2=h.city; advance("hospital_selected"); toast("Эмнэлэг сонгогдлоо"); go("translators"); }
+
+/* ---------- Орчуулагч (matching) ---------- */
+function matchScore(t){
+  let s=0;
+  if(S.hospital){const h=HOSPITALS.find(x=>x.id===S.hospital); if(t.city===h.city)s+=40; if(t.sp.some(x=>h.sp.includes(x)))s+=25;}
+  if(!t.busy.includes(S.date))s+=15;
+  s+=t.r*4; s+=Math.min(t.yr,8);
+  return Math.round(s);
+}
+function scrTranslators(){
+  const h=S.hospital?HOSPITALS.find(x=>x.id===S.hospital):null;
+  const list=TRANSLATORS.map(t=>({...t,sc:matchScore(t)})).sort((a,b)=>b.sc-a.sc);
+  return `<div class="sub" style="margin-top:10px">
+    ${h?`<b>${h.city}</b> · ${h.n} · <b>${S.date}</b> өдөрт тохирох орчуулагчид`:"Хот, өдөр, эмнэлгийн чиглэлээр тохирлыг тооцов"}</div>
+  <div class="chips">${["Бүгд","Эмэгтэй","Эрэгтэй"].map(g=>`<button class="chip ${(S.tg||"Бүгд")===g?"on":""}" onclick="S.tg='${g}';render()"><i>👤</i>${g}</button>`).join("")}</div>
+  <div class="list">${list.filter(t=>!S.tg||S.tg==="Бүгд"||t.g===S.tg).map(t=>`
+    <div class="item ${S.translator===t.id?"sel":""}" onclick="openTr(${t.id})">
+      <div class="ttl"><div class="ava ${t.t}">${t.ic}</div>
+        <div style="flex:1"><h4>${t.n} ${t.busy.includes(S.date)?'<span class="tag a" style="margin-left:4px">Тухайн өдөр завгүй</span>':""}</h4>
+          <div class="meta">${t.city} · ${t.hsk} · эмнэлгийн орчуулга ${t.yr} жил · ⭐ ${t.r}</div></div>
+        <div style="text-align:right"><b style="font-size:12.5px">${M(t.d)}</b><div class="meta">/өдөр</div></div></div>
+      <div class="tags">${t.ver?'<span class="tag g">✓ Баталгаажсан</span>':""}<span class="tag b">Тохирол ${t.sc}%</span>
+        ${t.sp.slice(0,2).map(x=>`<span class="tag">${x}</span>`).join("")}<span class="tag">${t.g}</span></div>
+    </div>`).join("")}</div>`;
+}
+function openTr(id){ S.viewTr=id; go("translator"); }
+function scrTranslator(){
+  const t=TRANSLATORS.find(x=>x.id===S.viewTr);
+  return `<div style="text-align:center;padding:18px 0 6px">
+    <div class="ava ${t.t}" style="width:78px;height:78px;border-radius:26px;font-size:38px;margin:0 auto">${t.ic}</div>
+    <div style="font-size:19px;font-weight:700;margin-top:10px">${t.n}</div>
+    <div class="sub" style="margin:2px 0 0">${t.city} · ${t.hsk} · ⭐ ${t.r}</div></div>
+  <div class="tags" style="justify-content:center"><span class="tag g">✓ Баталгаажсан</span><span class="tag b">${t.yr} жил эмнэлгийн орчуулга</span><span class="tag">${t.g}</span></div>
+  <div class="headrow"><h2>Мэргэшсэн чиглэл</h2></div>
+  <div class="tags">${t.sp.map(s=>`<span class="tag">${s}</span>`).join("")}</div>
+  <div class="headrow"><h2>Үнэ</h2></div>
+  <div class="payrow"><div><b>Цагаар</b><small>4 цагаас доош захиалга</small></div><b>${M(t.h)}</b></div>
+  <div class="payrow"><div><b>Өдрөөр</b><small>8 цаг · эмнэлэг дагалдана</small></div><b>${M(t.d)}</b></div>
+  <div class="notice"><b>Юу хийх вэ</b>Эмнэлэг дээр дагалдан, эмчийн ярианы орчуулга, шинжилгээ/онош/эмчилгээний тайлбарыг монгол руу хөрвүүлнэ.</div>
+  <button class="btn" onclick="pickTr(${t.id})">Энэ орчуулагчийг сонгох</button>`;
+}
+function pickTr(id){ S.translator=id; advance("translator_selected"); toast("Орчуулагч сонгогдлоо"); go("booking"); }
+
+/* ---------- Цаг товлох ---------- */
+function scrBooking(){
+  const d=S.doctor?DOCTORS.find(x=>x.id===S.doctor):null;
+  const h=S.hospital?HOSPITALS.find(x=>x.id===S.hospital):null;
+  const t=S.translator?TRANSLATORS.find(x=>x.id===S.translator):null;
+  const line=(l,v,scr)=>`<div class="payrow" onclick="go('${scr}')" style="cursor:pointer"><div><b>${l}</b><small>${v||"сонгоогүй — дарж сонгоно уу"}</small></div><span class="tag">${v?"Солих":"Сонгох"}</span></div>`;
+  return `<div class="sub" style="margin-top:10px">Захиалгын хураангуй</div>
+  ${line("Эмч",d&&d.n,"doctors")}
+  ${line("Эмнэлэг",h&&h.n,"hospitals")}
+  ${line("Орчуулагч",t&&t.n,"translators")}
+  <label class="f">Эмнэлэгт очих өдөр</label><input class="f" type="date" value="${S.date}" onchange="S.date=this.value;render()">
+  <label class="f">Орчуулагчийн хугацаа</label>
+  <div class="seg">${["1 өдөр","2 өдөр","3 өдөр","1 долоо хоног"].map((x,i)=>`<button class="${i===0?"on":""}" onclick="pickSeg(this)">${x}</button>`).join("")}</div>
+  <label class="f">Нэмэлт тэмдэглэл</label><textarea class="f" placeholder="Онгоцны буудлаас угтах хэрэгтэй эсэх, тусгай хэрэгцээ..."></textarea>
+  <button class="btn" ${h&&t?"":"disabled"} onclick="submitBooking()">Цаг товлох хүсэлт илгээх</button>
+  ${h&&t?"":'<div class="notice">Эмнэлэг болон орчуулагчаа сонгосны дараа хүсэлт илгээх боломжтой.</div>'}`;
+}
+function submitBooking(){ advance("payment_pending"); toast("Хүсэлт илгээгдлээ — төлбөр хүлээгдэж байна"); go("payment"); }
+
+/* ---------- Төлбөр ---------- */
+function scrPayment(){
+  const due=S.payments.filter(p=>!p.paid).reduce((a,b)=>a+b.a,0);
+  const fee=Math.round(S.payments.filter(p=>p.k==="broker"||p.k==="trans").reduce((a,b)=>a+b.a,0)*0.15);
+  return `<div class="sub" style="margin-top:10px">Төлбөрийг үе шаттай төлнө. Эмнэлгийн төлбөр зөвхөн цаг баталгаажсаны дараа.</div>
+  ${S.payments.map((p,i)=>`<div class="payrow"><div><b>${p.n}</b><small>${M(p.a)}</small></div>
+    ${p.paid?'<span class="paid">✓ Төлсөн</span>':`<button class="paybtn" onclick="pay(${i})">Төлөх</button>`}</div>`).join("")}
+  <div class="total"><span>Үлдэгдэл</span><span>${M(due)}</span></div>
+  <div class="notice"><b>Платформын шимтгэл</b>Зуучлал ба орчуулгын дүнгээс 15% (${M(fee)}) шимтгэл багтсан. Эмнэлгийн төлбөр шууд эмнэлэгт очно.</div>
+  <div class="headrow"><h2>Төлбөрийн хэрэгсэл</h2></div>
+  <div class="seg">${["Хаан банк","Голомт","QPay","Alipay","WeChat Pay"].map((x,i)=>`<button class="${i===0?"on":""}" onclick="pickSeg(this)">${x}</button>`).join("")}</div>
+  <button class="btn" onclick="setTab('status')">Хүсэлтийн төлөв харах</button>`;
+}
+function pay(i){
+  S.payments[i].paid=true;
+  if(S.payments[0].paid&&S.payments[1].paid&&S.payments[2].paid) advance("confirmed");
+  toast(S.payments[i].n+" төлөгдлөө"); render();
+}
+
+/* ---------- Төлөв ---------- */
+function scrStatus(){
+  const cur=stIdx(S.status);
+  const d=S.doctor?DOCTORS.find(x=>x.id===S.doctor):null;
+  const h=S.hospital?HOSPITALS.find(x=>x.id===S.hospital):null;
+  const t=S.translator?TRANSLATORS.find(x=>x.id===S.translator):null;
+  const rec=S.requests[0].rec;
+  return `<div class="h1">Миний хүсэлт</div><div class="sub">REQ-1042 · үүссэн 2026-07-28</div>
+  <div class="item" style="cursor:default"><div class="meta" style="font-size:12px;color:var(--ink2);line-height:1.7">
+    <b>Эмч:</b> ${d?d.n:"—"}<br><b>Эмнэлэг:</b> ${h?h.n:"—"}<br><b>Орчуулагч:</b> ${t?t.n:"—"}<br><b>Огноо:</b> ${S.date}</div></div>
+  ${rec?`<div class="notice" style="background:#e1f5ee;color:#0f6e56"><b>Эмчийн санал</b>${rec}</div>`:""}
+  <div class="headrow"><h2>Явц</h2></div>
+  <div class="pipe">${FLOW.map((f,i)=>`
+    <div class="step ${i<cur?"done":i===cur?"now":""}">
+      <div class="dotcol"><div class="d"></div>${i<FLOW.length-1?'<div class="ln"></div>':""}</div>
+      <div class="txt"><b>${f[1]}</b><small>${f[2]||""}</small></div></div>`).join("")}</div>
+  ${cur>=stIdx("payment_pending")?`<button class="btn ghost" onclick="go('payment')">Төлбөр харах</button>`:""}
+  ${cur>=stIdx("confirmed")?`<button class="btn" onclick="S.status='completed';render()">Үйлчилгээ авсан гэж тэмдэглэх</button>`:""}
+  ${S.status==="completed"?`<button class="btn" onclick="go('review')">Үнэлгээ өгөх</button>`:""}
+  <button class="btn ghost" onclick="go('booking')">Захиалга засах</button>`;
+}
+
+/* ---------- Чат ---------- */
+function scrChat(){
+  return `<div class="msgs">${S.msgs.map(m=>`<div class="msg ${m.me?"me":"them"}">${m.who?`<div class="who">${m.who}</div>`:""}${m.t}</div>`).join("")}</div>
+  <div class="composer"><input class="f" id="msgIn" placeholder="Мессеж бичих..." onkeydown="if(event.key==='Enter')send()">
+    <button class="btn" style="width:auto;margin:0;padding:11px 16px" onclick="send()">↑</button></div>
+  <div class="notice"><b>Санамж</b>Чат дахь зөвлөгөө нь эцсийн онош биш. Файл, зураг илгээх боломжтой.</div>`;
+}
+function send(){
+  const el=document.getElementById("msgIn"); const v=el.value.trim(); if(!v)return;
+  S.msgs.push({me:true,who:"",t:v}); render();
+  setTimeout(()=>{S.msgs.push({me:false,who:"Д. Батбаяр (эмч)",t:"Хүлээн авлаа. Материалыг үзээд эмнэлгийн санал илгээе."});render();
+    document.getElementById("pScroll").scrollTop=99999;},900);
+}
+
+/* ---------- Профайл ---------- */
+function scrProfile(){
+  return `<div style="text-align:center;padding:16px 0 6px">
+    <div class="ava t1" style="width:74px;height:74px;border-radius:26px;font-size:34px;margin:0 auto">🧑</div>
+    <div style="font-size:18px;font-weight:700;margin-top:10px">${S.name}</div>
+    <div class="sub" style="margin:2px 0 0">${S.city} · surgaltshanghai@gmail.com</div></div>
+  ${[["📝","Өвчний асуулга","intake"],["📄","Бичиг баримт ("+S.files.length+")","docs"],["📋","Миний хүсэлт","status"],["💳","Төлбөрийн түүх","payment"],["⭐","Үнэлгээ өгөх","review"]]
+    .map(([ic,l,s])=>`<div class="payrow" onclick="go('${s}')" style="cursor:pointer"><div style="display:flex;gap:10px;align-items:center"><span style="font-size:18px">${ic}</span><b>${l}</b></div><span class="tag">›</span></div>`).join("")}
+  <div class="notice"><b>Хууль зүйн санамж</b>Онлайн зөвлөгөө нь эцсийн онош биш. Гадаадад эмчлүүлэх эрсдэлийн зөвшөөрөлтэй танилцана уу. Гомдол, буцаалтын журам профайл → тусламж хэсэгт.</div>`;
+}
+
+/* ---------- Үнэлгээ ---------- */
+function scrReview(){
+  const star=n=>`<span onclick="S.rating=${n};render()" style="cursor:pointer;font-size:28px">${S.rating>=n?"⭐":"☆"}</span>`;
+  return `<div class="sub" style="margin-top:10px">Үйлчилгээгээ үнэлж, дараагийн өвчтөнд тусална уу.</div>
+  <div style="text-align:center;margin:16px 0">${[1,2,3,4,5].map(star).join("")}</div>
+  ${["Эмчийн зөвлөгөө","Эмнэлгийн үйлчилгээ","Орчуулагчийн ажил"].map(l=>
+    `<div class="payrow"><div><b>${l}</b><small>1–5 од</small></div><span class="tag">⭐ ${S.rating||"—"}</span></div>`).join("")}
+  <label class="f">Сэтгэгдэл</label><textarea class="f" placeholder="Юу сайн байсан, юуг сайжруулах вэ?"></textarea>
+  <button class="btn" onclick="toast('Үнэлгээ илгээгдлээ. Баярлалаа!');setTab('home')">Илгээх</button>`;
+}
+
+const SCREENS={home:scrHome,intake:scrIntake,docs:scrDocs,doctors:scrDoctors,doctor:scrDoctor,
+  hospitals:scrHospitals,hospital:scrHospital,translators:scrTranslators,translator:scrTranslator,
+  booking:scrBooking,payment:scrPayment,status:scrStatus,chat:scrChat,profile:scrProfile,review:scrReview};
+
+/* ==================================================================
+   ЭМЧИЙН ПАНЕЛЬ
+================================================================== */
+function renderDoctor(){
+  document.getElementById("doctorPanel").innerHTML=`
+  <h2>Эмчийн ажлын талбар</h2><div class="lead">Д. Батбаяр · Хавдар судлал · Лиценз MN-ONC-2214 ✓</div>
+  <div class="stats">
+    <div class="stat"><small>Шинэ хүсэлт</small><b>${S.requests.filter(r=>r.st==="consultation_requested").length}</b></div>
+    <div class="stat"><small>Хянаж буй</small><b>${S.requests.filter(r=>r.st==="doctor_reviewing").length}</b></div>
+    <div class="stat"><small>Дүгнэлт гарсан</small><b>${S.requests.filter(r=>r.st==="recommendation_ready").length}</b></div>
+    <div class="stat"><small>Энэ сарын орлого</small><b>450,000₮</b></div>
+  </div>
+  <div class="cols">
+    <div class="box"><h3>Ирсэн хүсэлтүүд</h3>
+      <table><thead><tr><th>ID</th><th>Өвчтөн</th><th>Зовиур</th><th>Файл</th><th>Төлөв</th><th></th></tr></thead><tbody>
+      ${S.requests.map(r=>`<tr><td>${r.id}</td><td>${r.p}, ${r.age}</td><td style="max-width:200px">${r.sym}</td>
+        <td>📎 ${r.files}</td><td><span class="pill ${r.st==="recommendation_ready"?"g":r.st==="doctor_reviewing"?"a":"b"}">${stName(r.st)}</span></td>
+        <td><button class="mini" onclick="openReq('${r.id}')">Нээх</button></td></tr>`).join("")}
+      </tbody></table></div>
+    <div class="box" id="reqBox">${reqDetail()}</div>
+  </div>
+  <div class="box" style="margin-top:14px"><h3>Зөвлөгөөний календарь</h3>
+    <div class="days">${["08-01 10:00","08-01 16:00","08-02 11:00","08-03 09:30","08-03 15:00"].map(d=>`<button class="day on">${d}</button>`).join("")}</div>
+    <div class="lead" style="margin-top:10px">Дарж боломжит цагаа асаах/унтраах.</div></div>`;
+  document.querySelectorAll("#doctorPanel .day").forEach(b=>b.onclick=()=>b.classList.toggle("on"));
+}
+let openReqId="REQ-1042";
+function openReq(id){ openReqId=id; renderDoctor(); }
+function reqDetail(){
+  const r=S.requests.find(x=>x.id===openReqId)||S.requests[0];
+  return `<h3>${r.id} · ${r.p} (${r.age})</h3>
+  <div class="lead" style="margin-bottom:10px">${r.sym}</div>
+  <div class="tags">${["CT_zurag_2026-07.pdf","tsusnii_shinjilgee.jpg"].slice(0,r.files).map(f=>`<span class="tag b">📄 ${f}</span>`).join("")}</div>
+  <label class="f">Зөвлөгөөний тэмдэглэл</label>
+  <textarea class="f" id="dNote" placeholder="Урьдчилсан дүгнэлт, шаардлагатай нэмэлт шинжилгээ...">${r.note}</textarea>
+  <label class="f">Санал болгох эмнэлэг / тасаг</label>
+  <select class="f" id="dRec">
+    <option value="">— сонгох —</option>
+    ${HOSPITALS.map(h=>`<option ${r.rec.startsWith(h.n)?"selected":""}>${h.n} — ${h.sp[0]} тасаг</option>`).join("")}
+  </select>
+  <button class="btn sm" onclick="saveReq('${r.id}')">Дүгнэлт илгээх</button>`;
+}
+function saveReq(id){
+  const r=S.requests.find(x=>x.id===id);
+  r.note=document.getElementById("dNote").value;
+  r.rec=document.getElementById("dRec").value;
+  r.st="recommendation_ready";
+  if(id==="REQ-1042"){ advance("recommendation_ready"); S.msgs.push({me:false,who:"Д. Батбаяр (эмч)",t:"Дүгнэлт бэлэн боллоо: "+(r.rec||"эмнэлгийн санал")}); }
+  toast("Дүгнэлт өвчтөнд илгээгдлээ"); renderDoctor();
+}
+
+/* ==================================================================
+   ОРЧУУЛАГЧИЙН ПАНЕЛЬ
+================================================================== */
+function renderTranslator(){
+  const t=TRANSLATORS[0];
+  document.getElementById("translatorPanel").innerHTML=`
+  <h2>Орчуулагчийн талбар</h2><div class="lead">${t.n} · ${t.city} · ${t.hsk} · ⭐ ${t.r} · ✓ Баталгаажсан</div>
+  <div class="stats">
+    <div class="stat"><small>Шинэ захиалга</small><b>${S.orders.filter(o=>o.st==="pending").length}</b></div>
+    <div class="stat"><small>Баталсан</small><b>${S.orders.filter(o=>o.st==="accepted").length}</b></div>
+    <div class="stat"><small>Өдрийн үнэ</small><b>${M(t.d)}</b></div>
+    <div class="stat"><small>Энэ сарын орлого</small><b>1,200,000₮</b></div>
+  </div>
+  <div class="cols">
+    <div class="box"><h3>Захиалгууд</h3>
+      <table><thead><tr><th>ID</th><th>Өвчтөн</th><th>Эмнэлэг</th><th>Огноо</th><th>Хоног</th><th></th></tr></thead><tbody>
+      ${S.orders.map((o,i)=>`<tr><td>${o.id}</td><td>${o.p}</td><td style="max-width:180px">${o.h}</td><td>${o.d}</td><td>${o.days}</td>
+        <td>${o.st==="pending"
+          ?`<button class="mini gr" onclick="ordSet(${i},'accepted')">Авах</button> <button class="mini rd" onclick="ordSet(${i},'declined')">Татгалзах</button>`
+          :`<span class="pill ${o.st==="accepted"?"g":"r"}">${o.st==="accepted"?"Баталсан":"Татгалзсан"}</span>`}</td></tr>`).join("")}
+      </tbody></table></div>
+    <div class="box"><h3>Профайл</h3>
+      <label class="f">Хятад хэлний түвшин</label><select class="f"><option>HSK 6</option><option>HSK 5</option><option>HSK 4</option></select>
+      <label class="f">Эмнэлгийн орчуулгын туршлага (жил)</label><input class="f" value="${t.yr}">
+      <label class="f">Байршил</label><select class="f">${["Бээжин","Шанхай","Гуанжоу","Тяньжин"].map(c=>`<option ${c===t.city?"selected":""}>${c}</option>`).join("")}</select>
+      <div class="cols" style="grid-template-columns:1fr 1fr;gap:10px">
+        <div><label class="f">Цагийн үнэ</label><input class="f" value="${t.h}"></div>
+        <div><label class="f">Өдрийн үнэ</label><input class="f" value="${t.d}"></div>
+      </div>
+      <label class="f">Мэргэшсэн чиглэл</label>
+      <div class="days">${SPECS.slice(1).map(s=>`<button class="day ${t.sp.includes(s)?"on":""}">${s}</button>`).join("")}</div>
+      <button class="btn sm" onclick="toast('Профайл шинэчлэгдлээ')">Хадгалах</button></div>
+  </div>
+  <div class="box" style="margin-top:14px"><h3>Боломжит өдрүүд</h3>
+    <div class="days">${Object.keys(S.avail).map(d=>`<button class="day ${S.avail[d]?"on":""}" onclick="S.avail['${d}']=!S.avail['${d}'];renderTranslator()">${d}</button>`).join("")}</div>
+    <div class="lead" style="margin-top:10px">Ногоон = сул. Захиалга зөвхөн сул өдрүүдэд ирнэ.</div></div>`;
+  document.querySelectorAll("#translatorPanel .box .days .day").forEach(b=>{ if(!b.onclick) b.onclick=()=>b.classList.toggle("on"); });
+}
+function ordSet(i,st){ S.orders[i].st=st; toast(st==="accepted"?"Захиалга авлаа":"Татгалзлаа"); renderTranslator(); }
+
+/* ==================================================================
+   АДМИН ПАНЕЛЬ
+================================================================== */
+function renderAdmin(){
+  const paid=S.payments.filter(p=>p.paid).reduce((a,b)=>a+b.a,0);
+  document.getElementById("adminPanel").innerHTML=`
+  <h2>Админ панель</h2><div class="lead">Хэрэглэгч, баталгаажуулалт, цаг, төлбөр, гомдлын хяналт</div>
+  <div class="stats">
+    <div class="stat"><small>Идэвхтэй хүсэлт</small><b>${S.requests.length}</b></div>
+    <div class="stat"><small>Баталгаажуулах</small><b>${S.verify.filter(v=>v.st==="pending").length}</b></div>
+    <div class="stat"><small>Гэрээт эмнэлэг</small><b>${HOSPITALS.length}</b></div>
+    <div class="stat"><small>Цуглуулсан төлбөр</small><b>${M(paid)}</b></div>
+  </div>
+  <div class="cols">
+    <div class="box"><h3>Баталгаажуулалтын дараалал</h3>
+      <table><thead><tr><th>Төрөл</th><th>Нэр</th><th>Баримт</th><th></th></tr></thead><tbody>
+      ${S.verify.map((v,i)=>`<tr><td><span class="pill b">${v.t}</span></td><td>${v.n}</td><td>${v.doc}</td>
+        <td>${v.st==="pending"
+          ?`<button class="mini gr" onclick="ver(${i},'ok')">Батлах</button> <button class="mini rd" onclick="ver(${i},'no')">Татгалзах</button>`
+          :`<span class="pill ${v.st==="ok"?"g":"r"}">${v.st==="ok"?"Баталсан":"Татгалзсан"}</span>`}</td></tr>`).join("")}
+      </tbody></table></div>
+    <div class="box"><h3>Appointment-ууд</h3>
+      <table><thead><tr><th>ID</th><th>Өвчтөн</th><th>Хот</th><th>Огноо</th><th>Төлөв</th></tr></thead><tbody>
+        <tr><td>APT-2201</td><td>Б. Золжаргал</td><td>${S.city2}</td><td>${S.date}</td><td><span class="pill a">${stName(S.status)}</span></td></tr>
+        <tr><td>APT-2198</td><td>Г. Түвшинбаяр</td><td>Бээжин</td><td>2026-08-22</td><td><span class="pill g">Баталгаажсан</span></td></tr>
+        <tr><td>APT-2190</td><td>Ж. Алтанцэцэг</td><td>Шанхай</td><td>2026-08-05</td><td><span class="pill">Дууссан</span></td></tr>
+      </tbody></table></div>
+  </div>
+  <div class="cols" style="margin-top:14px">
+    <div class="box"><h3>Төлбөрийн задаргаа</h3>
+      <table><thead><tr><th>Төрөл</th><th>Дүн</th><th>Төлөв</th></tr></thead><tbody>
+      ${S.payments.map(p=>`<tr><td>${p.n}</td><td>${M(p.a)}</td><td><span class="pill ${p.paid?"g":"a"}">${p.paid?"Төлсөн":"Хүлээгдэж буй"}</span></td></tr>`).join("")}
+      </tbody></table>
+      <div class="lead" style="margin-top:10px">Платформын шимтгэл: зуучлал + орчуулгын дүнгийн 15%.</div></div>
+    <div class="box"><h3>Гомдол / буцаалт</h3>
+      <table><thead><tr><th>ID</th><th>Агуулга</th><th>Төлөв</th><th></th></tr></thead><tbody>
+        <tr><td>CMP-14</td><td>Орчуулагч цаг хоцорсон</td><td><span class="pill a">Шалгаж буй</span></td><td><button class="mini o" onclick="toast('Хэрэг нээгдлээ')">Үзэх</button></td></tr>
+        <tr><td>CMP-11</td><td>Эмнэлгийн цаг цуцлагдсан — буцаалт</td><td><span class="pill g">Буцаасан</span></td><td><button class="mini o" onclick="toast('Буцаалт хийгдсэн')">Үзэх</button></td></tr>
+      </tbody></table>
+      <div class="lead" style="margin-top:10px">Буцаалтын журам: эмнэлгийн төлбөр 100%, зуучлалын шимтгэл 7 хоногийн өмнө цуцалбал 100%.</div></div>
+  </div>`;
+}
+function ver(i,v){ S.verify[i].st=v; toast(v==="ok"?"Баталгаажлаа":"Татгалзлаа"); renderAdmin(); }
+
+/* ==================================================================
+   RENDER
+================================================================== */
+function render(){
+  header(); tabs();
+  document.getElementById("pScroll").innerHTML=(SCREENS[S.screen]||scrHome)();
+  renderDoctor(); renderTranslator(); renderAdmin();
+}
+document.querySelectorAll(".role").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".role").forEach(x=>x.classList.remove("on"));
+  b.classList.add("on");
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));
+  document.getElementById("v-"+b.dataset.view).classList.add("on");
+});
+
+/* ---------- Pull-to-refresh ---------- */
+(function(){
+  const scroll=document.getElementById("pScroll"), wrap=document.querySelector(".pullwrap"), hand=document.querySelector(".hand");
+  const MAX=130,TRIGGER=78; let startY=null,dist=0,busy=false;
+  const draw=d=>{wrap.style.transform="translateY("+d+"px)";hand.style.transform="translateY("+(d-150)+"px)";hand.style.opacity=Math.min(1,d/45)};
+  const spring=()=>{wrap.classList.add("spring");hand.classList.add("spring");draw(0);
+    setTimeout(()=>{wrap.classList.remove("spring");hand.classList.remove("spring")},600)};
+  const begin=y=>{if(!busy&&scroll.scrollTop<=0){startY=y;dist=0}};
+  const move=(y,ev)=>{if(startY===null)return;const raw=y-startY;
+    if(raw<=0){startY=null;draw(0);return}
+    if(ev&&ev.cancelable)ev.preventDefault();
+    dist=MAX*(1-Math.exp(-raw/130));draw(dist)};
+  const end=()=>{if(startY===null)return;startY=null;
+    if(dist>TRIGGER){busy=true;wrap.classList.add("spring");hand.classList.add("spring");draw(TRIGGER);
+      setTimeout(()=>{spring();busy=false;render();toast("Шинэчлэгдлээ")},750)}else spring();
+    dist=0};
+  scroll.addEventListener("touchstart",e=>begin(e.touches[0].clientY),{passive:true});
+  scroll.addEventListener("touchmove",e=>move(e.touches[0].clientY,e),{passive:false});
+  scroll.addEventListener("touchend",end);
+  scroll.addEventListener("mousedown",e=>begin(e.clientY));
+  window.addEventListener("mousemove",e=>move(e.clientY,null));
+  window.addEventListener("mouseup",end);
+})();
+
+render();
+</script>
+</body>
+</html>
