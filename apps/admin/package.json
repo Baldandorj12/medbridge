@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev -p 3001",
+    "dev": "pnpm --filter @hospital/shared build && pnpm --filter @hospital/api-client build && next dev -p 3001",
     "build": "pnpm --filter @hospital/shared build && pnpm --filter @hospital/api-client build && next build",
     "typecheck": "pnpm --filter @hospital/shared build && pnpm --filter @hospital/api-client build && tsc --noEmit",
     "test": "vitest run --passWithNoTests"

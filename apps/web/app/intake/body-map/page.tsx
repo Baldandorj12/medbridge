@@ -17,17 +17,15 @@ interface Symptom {
 
 export default function BodyMapPage() {
   const [view, setView] = useState<(typeof views)[number]>('body-front');
-  const [regions, setRegions] = useState<BodyRegion[]>([]);
   const [allRegions, setAllRegions] = useState<BodyRegion[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [focusedRegion, setFocusedRegion] = useState<BodyRegion | null>(null);
   const [symptoms, setSymptoms] = useState<Symptom[]>([]);
   const [selectedSymptoms, setSelectedSymptoms] = useState<string[]>([]);
 
-  useEffect(() => {
-    void api.catalog.bodyRegions(view).then(setRegions);
-  }, [view]);
-
+  // БҮХ бүсийг нэг удаа уншина. Зурган дээр аль нь харагдахыг DB-ийн `view`
+  // талбар биш, `packages/domain/bodyHitAreas.ts` шийднэ — координатууд тэнд
+  // нүдээр тохируулагдсан (docs/09-BODYMAP-ISSUES.md).
   useEffect(() => {
     void api.catalog.bodyRegions().then(setAllRegions);
   }, []);
@@ -43,9 +41,6 @@ export default function BodyMapPage() {
   }, [focusedRegion]);
 
   const selectRegion = (region: BodyRegion) => {
-    if (region.id === 'head' && view !== 'head-front') {
-      setView('head-front');
-    }
     setFocusedRegion(region);
 
     setSelected((current) => {
@@ -89,7 +84,6 @@ export default function BodyMapPage() {
       </div>
       <BodyMap
         view={view}
-        regions={regions}
         allRegions={allRegions}
         selectedIds={selected}
         onSelect={selectRegion}

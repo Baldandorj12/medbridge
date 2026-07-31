@@ -3,13 +3,18 @@ import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
+import { DevAuthController } from './dev-auth.controller.js';
 import { OtpService } from './otp.service.js';
 import { SessionService } from './session.service.js';
 import { MockSmsProvider, MongoliaSmsProvider, SMS_PROVIDER } from './sms/sms.provider.js';
 
 @Module({
   imports: [JwtModule.register({})],
-  controllers: [AuthController],
+  // OTP-гүй dev нэвтрэлт production-д БҮРТГЭГДЭХГҮЙ (эхний давхар хамгаалалт).
+  controllers:
+    process.env.NODE_ENV === 'production'
+      ? [AuthController]
+      : [AuthController, DevAuthController],
   providers: [
     AuthService,
     OtpService,

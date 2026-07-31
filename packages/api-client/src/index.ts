@@ -54,6 +54,14 @@ export class ApiClient {
         body: { phone, code, anonymousSessionId },
       }),
     me: () => this.request('/auth/me'),
+    /**
+     * ⚠️ ЗӨВХӨН ХӨГЖҮҮЛЭЛТ — OTP-гүй шууд нэвтрэх.
+     * Production дээр backend 403 буцаана (`dev-auth.controller.ts`).
+     */
+    devLogin: (
+      role: 'patient' | 'doctor' | 'coordinator' | 'admin' = 'patient',
+      anonymousSessionId?: string,
+    ) => this.request('/auth/dev/login', { method: 'POST', body: { role, anonymousSessionId } }),
   };
 
   billing = {
@@ -64,6 +72,15 @@ export class ApiClient {
         method: 'POST',
         headers: { 'Idempotency-Key': idempotencyKey },
         body: { subscriptionId, provider: 'qpay' },
+      }),
+    /**
+     * ⚠️ ЗӨВХӨН ХӨГЖҮҮЛЭЛТ. Production дээр backend 403 буцаана
+     * (`dev-payments.controller.ts` — гурван давхар хамгаалалт).
+     */
+    simulatePayment: (paymentId: string, outcome: 'paid' | 'failed' = 'paid') =>
+      this.request('/billing/dev/simulate-payment', {
+        method: 'POST',
+        body: { paymentId, outcome },
       }),
   };
 

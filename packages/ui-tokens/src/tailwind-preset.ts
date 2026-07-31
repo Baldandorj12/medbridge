@@ -1,57 +1,76 @@
-import { colors, fontWeight, radius, spacing } from './tokens.js';
+import { colors, fontSize, fontWeight, radius, shadow, spacing, touchTarget } from './tokens.js';
 
+/**
+ * Tailwind preset — токеныг класс болгож гаргана.
+ *
+ * Ашиглалт: `bg-primary`, `text-ink-muted`, `rounded-md`, `shadow-card`.
+ *
+ * ⚠️ `bg-danger` нь ЗӨВХӨН яаралтай эмнэлгийн шинжид. Дэлгэрэнгүйг
+ *    `tokens.ts` дээрх тайлбараас үзнэ үү.
+ */
 const preset = {
   theme: {
     extend: {
       colors: {
-        ink: colors.ink,
-        'ink-d': colors.inkDark,
-        muted: colors.muted,
-        line: colors.line,
-        'line-d': colors.lineDark,
-        p: colors.primary,
-        'p-d': colors.primaryDark,
-        'p-soft': colors.primarySoft,
-        'p-bd': colors.primaryBorder,
-        blue: colors.blue,
-        'blue-d': colors.blueDark,
-        'blue-soft': colors.blueSoft,
-        'blue-bd': colors.blueBorder,
-        or: colors.orange,
-        'or-d': colors.orangeDark,
-        'or-soft': colors.orangeSoft,
-        'or-bd': colors.orangeBorder,
-        red: colors.red,
-        'red-d': colors.redDark,
-        vio: colors.violet,
-        'vio-d': colors.violetDark,
-        'vio-soft': colors.violetSoft,
-        'vio-bd': colors.violetBorder,
-        wash: colors.wash,
+        primary: {
+          DEFAULT: colors.primary,
+          dark: colors.primaryDark,
+          hover: colors.primaryHover,
+          soft: colors.primarySoft,
+          border: colors.primaryBorder,
+        },
+        success: {
+          DEFAULT: colors.success,
+          dark: colors.successDark,
+          soft: colors.successSoft,
+          border: colors.successBorder,
+        },
+        warning: {
+          DEFAULT: colors.warning,
+          dark: colors.warningDark,
+          soft: colors.warningSoft,
+          border: colors.warningBorder,
+        },
+        danger: {
+          DEFAULT: colors.danger,
+          dark: colors.dangerDark,
+          soft: colors.dangerSoft,
+          border: colors.dangerBorder,
+        },
+        ink: {
+          DEFAULT: colors.ink,
+          muted: colors.inkMuted,
+          faint: colors.inkFaint,
+        },
+        canvas: colors.canvas,
+        surface: colors.surface,
+        line: {
+          DEFAULT: colors.line,
+          strong: colors.lineStrong,
+        },
+        mock: {
+          DEFAULT: colors.mock,
+          soft: colors.mockSoft,
+        },
       },
       borderRadius: radius,
-      spacing,
+      spacing: { ...spacing, ...touchTarget },
+      boxShadow: shadow,
+      fontSize,
       fontWeight,
       fontFamily: {
-        sans: ['Nunito', 'system-ui', 'sans-serif'],
+        sans: [
+          'Inter',
+          'Nunito',
+          '-apple-system',
+          'BlinkMacSystemFont',
+          'Segoe UI',
+          'system-ui',
+          'sans-serif',
+        ],
       },
     },
   },
-  plugins: [
-    ({ addComponents }: { addComponents: (components: Record<string, unknown>) => void }) => {
-      addComponents({
-        '.btn-3d': {
-          borderBottomWidth: '4px',
-          transform: 'translateY(0)',
-          transition: 'transform 120ms ease, border-bottom-width 120ms ease',
-        },
-        '.btn-3d:active': {
-          transform: 'translateY(4px)',
-          borderBottomWidth: '0',
-        },
-      });
-    },
-  ],
 };
 
 export default preset;
